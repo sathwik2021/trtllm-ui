@@ -1,3 +1,10 @@
 fastapi>=0.115
 uvicorn[standard]>=0.30
 pydantic>=2.7
+# Needed specifically for the streaming reverse proxy (main.py's
+# /proxy/{deployment_id}/{path} route) -- unlike benchmark_manager.py,
+# which deliberately stayed dependency-free with blocking urllib+threads,
+# a true streaming proxy needs to forward response chunks to the client
+# as they arrive (Continue and similar tools request stream:true), which
+# needs a real async HTTP client, not a blocking one run in a thread pool.
+httpx>=0.27

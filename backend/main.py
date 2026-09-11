@@ -5,11 +5,12 @@ import json
 import time
 from pathlib import Path
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+import httpx
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import benchmark_manager, capability_probe, config_manager, deployment_manager, gpu_monitor, model_manager, storage_manager
+from . import benchmark_manager, capability_probe, config_manager, deployment_manager, gpu_monitor, model_manager, request_tracker, storage_manager
 from .deployment_manager import DeploymentConfig
 from .settings import AppSettings, load_settings, save_settings
 
@@ -222,6 +223,78 @@ def api_get_benchmark(benchmark_id: str):
 def api_delete_benchmark(benchmark_id: str):
     benchmark_manager.delete_result(settings, benchmark_id)
     return {"deleted": benchmark_id}
+
+
+@app.get("/api/request-stats")
+def api_request_stats():
+    return request_tracker.snapshot()
+
+
+@app.api_route("/proxy/{deployment_id}/{path:path}", methods=["GET", "POST", "PUT", "DELETE"])
+async def proxy_request(deployment_id: str, path: str, request: Request):
+    """Reverse proxy into a running deployment, existing SPECIFICALLY to
+    give this app real per-client visibility that it otherwise cannot
+    have. Confirmed directly from this project's own container logs:
+    every external client -- including a genuinely different device on
+    the LAN -- shows up as the same NAT'd bridge-gateway IP
+    ("172.17.0.1") when connecting straight to the container's published
+    port. That's a Docker networking property, not a logging gap; no
+    amount of parsing container logs fixes it.
+
+    Routing through THIS endpoint instead means requests hit our own
+    process first, where request.client.host is the real, distinguishable
+    source IP -- which request_tracker.py then counts.
+
+    REAL TRADEOFF, stated plainly: this only works if the client is
+    actually configured to point here (e.g. Continue's apiBase set to
+    http://<this-host>:8420/proxy/<deployment_id>/v1 instead of directly
+    at the container's own port) -- it's not automatic for existing
+    connections.
+    """
+    try:
+        record = deployment_manager.get_status(deployment_id)
+    except KeyError:
+        raise HTTPException(404, f"deployment not found: {deployment_id}")
+
+    port = record.get("port")
+    if not port:
+        raise HTTPException(503, f"deployment '{deployment_id}' has no known port")
+
+    upstream_url = f"http://127.0.0.1:{port}/{path}"
+    client_ip = request.client.host if request.client else "unknown"
+    body = await request.body()
+    forward_headers = {k: v for k, v in request.headers.items() if k.lower() not in ("host", "content-length")}
+
+    request_tracker.start_request(client_ip)
+    client = httpx.AsyncClient(timeout=httpx.Timeout(300.0, connect=10.0))
+    try:
+        upstream_req = client.build_request(
+            request.method, upstream_url, content=body, headers=forward_headers, params=request.query_params,
+        )
+        upstream_resp = await client.send(upstream_req, stream=True)
+    except httpx.ConnectError as exc:
+        request_tracker.end_request(client_ip)
+        await client.aclose()
+        raise HTTPException(502, f"could not reach deployment on port {port}: {exc}")
+    except Exception as exc:
+        request_tracker.end_request(client_ip)
+        await client.aclose()
+        raise HTTPException(502, f"proxy error: {exc}")
+
+    async def stream_and_cleanup():
+        try:
+            async for chunk in upstream_resp.aiter_raw():
+                yield chunk
+        finally:
+            await upstream_resp.aclose()
+            await client.aclose()
+            request_tracker.end_request(client_ip)
+
+    response_headers = {
+        k: v for k, v in upstream_resp.headers.items()
+        if k.lower() not in ("content-encoding", "content-length", "transfer-encoding", "connection")
+    }
+    return StreamingResponse(stream_and_cleanup(), status_code=upstream_resp.status_code, headers=response_headers)
 
 
 @app.get("/api/storage")
