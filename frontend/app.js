@@ -256,8 +256,12 @@ function fmtN(v){return v==null?"n/a":v.toFixed(1);}
 async function deleteBenchmark(id){await api(`/api/benchmarks/${id}`,{method:"DELETE"});state_refresh_history();}
 
 let liveES=null;
+let liveStatsInterval=null;
 let liveHistory=[];  // rolling window of {t, util, memUsed, memTotal} for the sparkline
-function _closeLiveStream(){if(liveES){liveES.close();liveES=null;}}
+function _closeLiveStream(){
+  if(liveES){liveES.close();liveES=null;}
+  if(liveStatsInterval){clearInterval(liveStatsInterval);liveStatsInterval=null;}
+}
 
 function liveMonitor(){
   liveHistory=[];
@@ -266,6 +270,10 @@ function liveMonitor(){
     <div id="liveBody"><p class="muted">Connecting...</p></div>
     <canvas id="liveSpark" width="640" height="80" style="width:100%;max-width:640px;background:#0001;border-radius:6px;margin-top:8px"></canvas>
     <p class="muted" style="font-size:0.85em">GPU utilization % over the last ~2 minutes (60 samples @ 2s)</p>
+  </div>
+  <div class="card"><h3>Requests by client</h3>
+    <p class="muted" style="font-size:0.85em">Only counts traffic routed through this app's own proxy (/proxy/&lt;deployment_id&gt;/...) -- requests hitting a deployment's published port directly (e.g. the default 127.0.0.1:8000) never pass through here and can't be attributed to a client. Point clients (Continue, etc.) at the proxy URL to show up below.</p>
+    <div id="liveStats"><p class="muted">Loading...</p></div>
   </div>
   <div class="card"><h3>Raw samples (most recent first)</h3><div id="liveLog" style="font-family:monospace;font-size:0.85em;max-height:240px;overflow-y:auto"></div></div>`;
 
@@ -278,7 +286,47 @@ function liveMonitor(){
     const el=document.getElementById("liveBody");
     if(el) el.innerHTML=`<p class="error">Stream connection lost -- will keep retrying automatically.</p>`;
   };
+
+  const pollStats=async()=>{
+    try{
+      const data=await api("/api/request-stats");
+      renderRequestStats(data);
+    }catch(e){
+      const el=document.getElementById("liveStats");
+      if(el) el.innerHTML=`<p class="error">${esc(e.message)}</p>`;
+    }
+  };
+  pollStats();
+  liveStatsInterval=setInterval(pollStats,2000);
 }
+
+function renderRequestStats(data){
+  const el=document.getElementById("liveStats");
+  if(!el) return;  // navigated away mid-poll
+  const clients=data.clients||[];
+  if(!clients.length){
+    el.innerHTML=`<p class="muted">No requests seen through the proxy yet.</p>`;
+    return;
+  }
+  const rows=clients.map(c=>{
+    const lastSeen=c.last_seen?new Date(c.last_seen*1000).toLocaleTimeString():"-";
+    const activeCls=c.active_requests>0?"success":"";
+    return `<tr>
+      <td>${esc(c.ip)}</td>
+      <td>${esc(String(c.total_requests))}</td>
+      <td class="${activeCls}"><b>${esc(String(c.active_requests))}</b></td>
+      <td>${esc(lastSeen)}</td>
+    </tr>`;
+  }).join("");
+  el.innerHTML=`<p><b>${esc(String(data.total_active))}</b> total requests active across all clients right now.</p>
+    <table style="width:100%;border-collapse:collapse">
+      <thead><tr style="text-align:left;border-bottom:1px solid #8886">
+        <th>Client IP</th><th>Total Requests</th><th>Active Now</th><th>Last Seen</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
 
 function renderLive(data){
   const bodyEl=document.getElementById("liveBody");
