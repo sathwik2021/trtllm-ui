@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inference lab</title>
+<style>
+:root{
+  --bg:#ECEFF3; --panel:#FAFBFC; --ink:#16202A; --muted:#5B6874; --rule:#CBD3DB; --soft:#E2E7EC;
+  --data:#0B6E99; --wait:#D08A1E; --ok:#2F7D5A; --bad:#B3382C; --warn:#9A6200; --info:#31566E;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;
+  --mono:"Cascadia Mono","Cascadia Code",Consolas,ui-monospace,SFMono-Regular,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#10151B; --panel:#18202A; --ink:#E4E9EE; --muted:#93A1AE; --rule:#2C3743; --soft:#212B36;
+         --data:#4DB3E0; --wait:#E0A23C; --ok:#5CC08F; --bad:#EC7266; --warn:#E0A23C; --info:#8DB4CC; }
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;font:14px/1.5 var(--sans);color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}
+h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.1px}
+h2{font-size:15px;margin:0 0 6px;font-weight:650}
+h3{font-size:13.5px;margin:14px 0 6px;font-weight:650}
+p{margin:4px 0}
+a{color:var(--data)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--rule);background:var(--panel);padding:5px 12px;border-radius:5px}
+button:hover{border-color:var(--data)}
+button.primary{background:var(--data);border-color:var(--data);color:#fff;font-weight:600}
+button.danger{border-color:var(--bad);color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--data);outline-offset:2px}
+input[type=text],input[type=number],select,textarea{background:var(--panel);border:1px solid var(--rule);border-radius:5px;padding:5px 8px;width:100%}
+textarea{font-family:var(--mono);font-size:12.5px;min-height:64px}
+label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:2px}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.mono{font-family:var(--mono);font-size:12.5px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1 1 auto}
+
+header.top{display:flex;align-items:center;justify-content:space-between;padding:10px 18px 6px}
+.pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;border:1px solid var(--rule);background:var(--panel);color:var(--muted)}
+.pill.ok{color:var(--ok);border-color:var(--ok)} .pill.bad{color:var(--bad);border-color:var(--bad)}
+.pill.run{color:var(--data);border-color:var(--data)} .pill.warn{color:var(--warn);border-color:var(--warn)}
+
+/* telemetry strip: the always-visible instrument panel */
+.strip{display:flex;gap:1px;margin:0 18px;background:var(--rule);border:1px solid var(--rule);border-radius:7px;overflow-x:auto}
+.tile{flex:1 0 118px;background:var(--panel);padding:7px 10px 5px;min-width:118px}
+.tile .l{font-size:12px;color:var(--muted);white-space:nowrap}
+.tile .v{font-size:19px;font-weight:650;line-height:1.25;white-space:nowrap}
+.tile .v small{font-size:12px;font-weight:500;color:var(--muted)}
+.tile.tone-bad .v{color:var(--bad)} .tile.tone-warn .v{color:var(--warn)} .tile.tone-ok .v{color:var(--ok)}
+.tile svg{display:block;width:100%;height:20px;margin-top:2px}
+.tile.wide{flex:1.6 0 190px}
+details.engine{margin:6px 18px 0;font-size:12.5px}
+details.engine summary{cursor:pointer;color:var(--muted)}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:2px 18px;margin-top:6px;font-family:var(--mono);font-size:12px}
+.kv div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted var(--rule)}
+
+nav.tabs{display:flex;gap:2px;margin:14px 18px 0;border-bottom:1px solid var(--rule)}
+nav.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:7px 14px;color:var(--muted)}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--data);font-weight:650}
+main{padding:14px 18px 60px}
+section.tab{display:none} section.tab.on{display:block}
+
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:7px;padding:12px 14px;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:12px}
+.testcard h2{margin-bottom:2px}
+.testcard .q{font-weight:600;margin:2px 0 4px}
+.testcard .why{color:var(--muted);font-size:13px}
+.params{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 10px;margin:10px 0}
+.params .help{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.3}
+.params .full{grid-column:1/-1}
+.checks label{display:inline-flex;gap:5px;align-items:center;margin-right:12px;color:var(--ink)}
+.reading{margin:8px 0 2px;font-size:13px;border-top:1px dashed var(--rule);padding-top:6px}
+.reading div{margin:3px 0} .reading b{font-weight:600}
+
+.callout{border-left:4px solid var(--info);background:var(--panel);border:1px solid var(--rule);border-left-width:4px;border-radius:5px;padding:7px 11px;margin:6px 0}
+.callout.pass{border-left-color:var(--ok)} .callout.warn{border-left-color:var(--warn)} .callout.fail{border-left-color:var(--bad)}
+.callout .t{font-weight:650} .callout .d{color:var(--muted);font-size:13px}
+.callout.fail .t{color:var(--bad)}
+
+table.tbl{border-collapse:collapse;width:100%;font-size:13px}
+.tblwrap{overflow:auto;max-height:460px;border:1px solid var(--rule);border-radius:6px;background:var(--panel)}
+.tbl th{position:sticky;top:0;background:var(--soft);text-align:left;font-weight:600;padding:5px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.tbl td{padding:4px 8px;border-bottom:1px solid var(--soft);white-space:nowrap;max-width:520px;overflow:hidden;text-overflow:ellipsis}
+.tbl td.n{text-align:right}
+.tbl tr.click{cursor:pointer} .tbl tr.click:hover td{background:var(--soft)}
+.tbl tr.sel td{background:color-mix(in srgb,var(--data) 14%,transparent)}
+.tbl tr.failed td{color:var(--bad)}
+.note{font-size:12.5px;color:var(--muted);margin:4px 0 8px}
+
+.stat{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0}
+.stat div{min-width:82px} .stat b{display:block;font-size:17px;line-height:1.2} .stat span{font-size:12px;color:var(--muted)}
+svg.chart{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:var(--sans);font-size:11px;fill:var(--muted)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 4px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.charttitle{font-size:12.5px;font-weight:600;margin:8px 0 0;display:flex;justify-content:space-between}
+.charttitle span{font-weight:400;color:var(--muted)}
+
+pre.raw{font-family:var(--mono);font-size:12px;line-height:1.4;background:var(--soft);border-radius:5px;padding:8px 10px;overflow:auto;max-height:340px;white-space:pre-wrap;word-break:break-word;margin:4px 0}
+details.raw summary{cursor:pointer;font-weight:600;margin:4px 0}
+.log{font-family:var(--mono);font-size:12px;max-height:340px;overflow:auto;border:1px solid var(--rule);border-radius:6px;background:var(--panel)}
+.log div{padding:1px 8px;border-bottom:1px solid var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.log div:hover{background:var(--soft)} .log .k-note{color:var(--warn)} .log .k-req{color:var(--data)} .log .k-tele{color:var(--muted)} .log .k-run{font-weight:700}
+
+#drawer{position:fixed;top:0;right:0;height:100%;width:min(760px,94vw);background:var(--panel);border-left:1px solid var(--rule);box-shadow:-8px 0 24px rgba(0,0,0,.18);transform:translateX(102%);transition:transform .18s ease;z-index:20;overflow:auto;padding:14px 16px}
+#drawer.open{transform:none}
+@media (prefers-reduced-motion:reduce){#drawer{transition:none}}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:6px;display:none;z-index:30;max-width:80vw}
+.empty{padding:26px;text-align:center;color:var(--muted);border:1px dashed var(--rule);border-radius:7px}
+.kvtable td:first-child{color:var(--muted);padding-right:14px} .kvtable td{padding:2px 0;vertical-align:top;white-space:normal}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row"><h1>Inference lab</h1><span id="conn" class="pill">connecting…</span><span id="cfgline" class="muted small"></span></div>
+  <div class="row small muted"><span id="clock"></span></div>
+</header>
+<div id="strip" class="strip"></div>
+<details class="engine"><summary>Engine stats: every field the server reports right now <span id="engine-hint"></span></summary><div id="engine-all" class="kv"></div></details>
+
+<nav class="tabs" role="tablist" id="tabs">
+  <button role="tab" data-tab="tests" aria-selected="true">Tests</button>
+  <button role="tab" data-tab="live" aria-selected="false">Live run</button>
+  <button role="tab" data-tab="capture" aria-selected="false">Capture client traffic</button>
+  <button role="tab" data-tab="history" aria-selected="false">History &amp; compare</button>
+  <button role="tab" data-tab="setup" aria-selected="false">Setup</button>
+</nav>
+
+<main>
+  <section id="tab-tests" class="tab on"></section>
+  <section id="tab-live" class="tab"></section>
+  <section id="tab-capture" class="tab"></section>
+  <section id="tab-history" class="tab"></section>
+  <section id="tab-setup" class="tab"></section>
+</main>
+<aside id="drawer" aria-label="Request detail"></aside>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+/* ============================== utilities ============================== */
+const API = '/api/lab';
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => typeof v === 'number' && isFinite(v);
+const fmt = (v, nd) => num(v) ? v.toFixed(nd == null ? 1 : nd) : '—';
+const fmtMs = v => !num(v) ? '—' : v >= 1000 ? (v / 1000).toFixed(2) + ' s' : v.toFixed(0) + ' ms';
+const fmtS = v => num(v) ? v.toFixed(v < 10 ? 2 : 1) + ' s' : '—';
+const median = a => { const v = a.filter(num).sort((x, y) => x - y); if (!v.length) return null; const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
+const pct = (a, q) => { const v = a.filter(num).sort((x, y) => x - y); if (!v.length) return null; const p = (v.length - 1) * q / 100, lo = Math.floor(p), hi = Math.ceil(p); return v[lo] + (v[hi] - v[lo]) * (p - lo); };
+const PALETTE = ['#0B6E99', '#8A4FBF', '#2F7D5A', '#C2456B', '#4B6A7A', '#3C8FA8', '#6B5B95', '#7A8F2B']; // amber is reserved for 'waiting'
+const colorOf = (() => { const m = new Map(); return k => { if (!m.has(k)) m.set(k, PALETTE[m.size % PALETTE.length]); return m.get(k); }; })();
+let toastTimer = null;
+function toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', ms || 5000); }
+async function api(path, opts) {
+  const r = await fetch(API + path, opts);
+  if (!r.ok) { let m = r.status + ' ' + r.statusText; try { const j = await r.json(); m = j.detail || JSON.stringify(j); } catch (e) { /* not json */ } throw new Error(m); }
+  return r.json();
+}
+const post = (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+function jsonPretty(o) { try { return JSON.stringify(o, null, 2); } catch (e) { return String(o); } }
+
+/* ============================== chart library (SVG strings) ============================== */
+const NICE = [1, 2, 2.5, 5, 10];
+function niceMax(v) { if (!(v > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const n of NICE) if (n * p >= v) return n * p; return 10 * p; }
+function fmtAxis(v) { return Math.abs(v) >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0) + 'k' : (Math.abs(v) < 10 && v % 1 ? v.toFixed(1) : String(Math.round(v))); }
+function frame(o) {
+  const w = 1000, pad = Object.assign({ l: 50, r: 12, t: 8, b: 20 }, o.pad || {});
+  const h = o.h || 110;
+  const xmin = o.xmin == null ? 0 : o.xmin, xmax = o.xmax > xmin ? o.xmax : xmin + 1;
+  const ymin = o.ymin == null ? 0 : o.ymin, ymax = o.ymax > ymin ? o.ymax : ymin + 1;
+  const X = x => pad.l + (x - xmin) / (xmax - xmin) * (w - pad.l - pad.r);
+  const Y = y => h - pad.b - (y - ymin) / (ymax - ymin) * (h - pad.t - pad.b);
+  return { w, h, pad, xmin, xmax, ymin, ymax, X, Y };
+}
+function axes(f, o) {
+  let s = '';
+  const ny = o.yticks || (f.ymax === 100 ? 4 : 3);
+  for (let i = 0; i <= ny; i++) {
+    const v = f.ymin + (f.ymax - f.ymin) * i / ny, y = f.Y(v);
+    s += `<line x1="${f.pad.l}" x2="${f.w - f.pad.r}" y1="${y}" y2="${y}" style="stroke:var(--soft)"/><text x="${f.pad.l - 6}" y="${y + 3.5}" text-anchor="end">${o.yfmt ? o.yfmt(v) : fmtAxis(v)}</text>`;
+  }
+  if (!o.noX) {
+    const nx = Math.min(10, Math.max(2, Math.floor((f.w - f.pad.l) / 90)));
+    for (let i = 0; i <= nx; i++) {
+      const v = f.xmin + (f.xmax - f.xmin) * i / nx, x = f.X(v);
+      s += `<text x="${x}" y="${f.h - 5}" text-anchor="middle">${o.xfmt ? o.xfmt(v) : fmtAxis(v)}</text>`;
+    }
+  }
+  return s;
+}
+function bandsSvg(f, bands) { return (bands || []).map(b => `<rect x="${f.X(Math.max(b.x0, f.xmin))}" y="${f.pad.t}" width="${Math.max(1.5, f.X(Math.min(b.x1, f.xmax)) - f.X(Math.max(b.x0, f.xmin)))}" height="${f.h - f.pad.t - f.pad.b}" style="fill:${b.color};opacity:${b.opacity || .16}"><title>${esc(b.title || '')}</title></rect>`).join(''); }
+function marksSvg(f, marks) { return (marks || []).filter(m => m.x >= f.xmin && m.x <= f.xmax).map(m => `<line x1="${f.X(m.x)}" x2="${f.X(m.x)}" y1="${f.pad.t}" y2="${f.h - f.pad.b}" style="stroke:var(--rule);stroke-dasharray:3 3"><title>${esc(m.title || '')}</title></line>`).join(''); }
+function pathOf(f, pts, step) {
+  const p = pts.filter(q => num(q[0]) && num(q[1]));
+  if (!p.length) return '';
+  let d = `M${f.X(p[0][0]).toFixed(1)},${f.Y(p[0][1]).toFixed(1)}`;
+  for (let i = 1; i < p.length; i++) d += step ? `H${f.X(p[i][0]).toFixed(1)}V${f.Y(p[i][1]).toFixed(1)}` : `L${f.X(p[i][0]).toFixed(1)},${f.Y(p[i][1]).toFixed(1)}`;
+  return d;
+}
+/** Time-series chart. series: [{name,color,pts:[[x,y]],step,dash,area}] */
+function lineChart(o) {
+  const f = frame(o);
+  let s = `<svg class="chart" viewBox="0 0 ${f.w} ${f.h}" role="img" aria-label="${esc(o.title || '')}">` + axes(f, o) + bandsSvg(f, o.bands) + marksSvg(f, o.marks);
+  for (const se of o.series) {
+    if (!se.pts || !se.pts.length) continue;
+    const d = pathOf(f, se.pts, se.step);
+    if (se.area) { const last = se.pts[se.pts.length - 1]; s += `<path d="${d}L${f.X(last[0])},${f.Y(f.ymin)}L${f.X(se.pts[0][0])},${f.Y(f.ymin)}Z" style="fill:${se.color};opacity:.13"/>`; }
+    s += `<path d="${d}" style="fill:none;stroke:${se.color};stroke-width:${se.w || 1.6};${se.dash ? 'stroke-dasharray:5 4;' : ''}"/>`;
+  }
+  (o.hlines || []).forEach(h => { s += `<line x1="${f.pad.l}" x2="${f.w - f.pad.r}" y1="${f.Y(h.y)}" y2="${f.Y(h.y)}" style="stroke:${h.color};stroke-dasharray:6 4"/><text x="${f.w - f.pad.r}" y="${f.Y(h.y) - 3}" text-anchor="end">${esc(h.label || '')}</text>`; });
+  return s + '</svg>';
+}
+function legend(items) { return `<div class="legend">${items.map(i => `<span><i style="background:${i.color}"></i>${esc(i.name)}</span>`).join('')}</div>`; }
+
+/** Gantt: one bar per request, wait (send -> first token) and decode (first token -> end). */
+function gantt(o) {
+  const reqs = o.reqs, xmax = o.xmax || 1;
+  const rows = [], laneEnd = [];
+  const pack = reqs.length > 150;
+  const sorted = reqs.slice().sort((a, b) => a.ts_send - b.ts_send);
+  for (const r of sorted) {
+    const end = r.done ? r.ts_end : xmax;
+    let lane = sorted.indexOf(r);
+    if (pack) { lane = laneEnd.findIndex(e => e <= r.ts_send); if (lane < 0) { lane = laneEnd.length; laneEnd.push(0); } laneEnd[lane] = end + 0.002; }
+    rows.push({ r, lane, end });
+  }
+  const nl = pack ? laneEnd.length : sorted.length;
+  const rh = Math.max(3, Math.min(13, Math.floor(360 / Math.max(nl, 1))));
+  const top = 22, h = top + nl * (rh + 1) + 20;
+  const f = frame({ xmin: 0, xmax, ymin: 0, ymax: 1, h, pad: { l: 50, r: 12, t: top, b: 20 } });
+  let s = `<svg class="chart" viewBox="0 0 ${f.w} ${h}" role="img" aria-label="request timeline"><defs><pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" style="fill:var(--wait);opacity:.25"/><line x1="0" y1="0" x2="0" y2="4" style="stroke:var(--wait);stroke-width:2"/></pattern></defs>`;
+  const nx = Math.min(10, Math.max(2, Math.floor((f.w - 62) / 90)));
+  for (let i = 0; i <= nx; i++) { const v = xmax * i / nx; s += `<line x1="${f.X(v)}" x2="${f.X(v)}" y1="${top}" y2="${h - 20}" style="stroke:var(--soft)"/><text x="${f.X(v)}" y="${h - 5}" text-anchor="middle">${v.toFixed(v < 10 ? 1 : 0)}s</text>`; }
+  let lastLabelX = -999;
+  (o.phases || []).forEach((p, i) => {
+    if (p.ts > xmax) return;
+    const x = f.X(p.ts);
+    s += `<line x1="${x}" x2="${x}" y1="${top - 4}" y2="${h - 20}" style="stroke:var(--rule);stroke-dasharray:3 3"/>`;
+    if (x - lastLabelX > 105) { lastLabelX = x; s += `<text x="${x + 3}" y="${10 + (i % 2) * 10}" style="fill:var(--info)">${esc(String(p.name).slice(0, 18))}</text>`; }
+  });
+  for (const { r, lane, end } of rows) {
+    const y = top + lane * (rh + 1), x0 = f.X(r.ts_send), xf = f.X(r.ts_first != null ? r.ts_first : end), x1 = f.X(end);
+    const bad = r.done && r.status !== 'ok';
+    const tip = `${r.rid} ${r.group || ''} ${r.label || ''}\nsent ${r.ts_send.toFixed(2)}s  first token ${r.ts_first != null ? r.ts_first.toFixed(2) + 's' : '—'}  end ${r.done ? r.ts_end.toFixed(2) + 's' : 'running'}\n${r.done ? 'status ' + r.status : ''}`;
+    const sel = o.selected === r.rid ? 'stroke:var(--ink);stroke-width:1.4;' : '';
+    s += `<g data-rid="${esc(r.rid)}" style="cursor:pointer"><title>${esc(tip)}</title>`;
+    s += `<rect x="${x0}" y="${y}" width="${Math.max(0.6, xf - x0)}" height="${rh}" style="fill:url(#hatch);${sel}"/>`;
+    s += `<rect x="${xf}" y="${y}" width="${Math.max(0.8, x1 - xf)}" height="${rh}" style="fill:${bad ? 'var(--bad)' : colorOf(r.group || 'x')};${r.done ? '' : 'opacity:.55;'}${sel}"/></g>`;
+  }
+  return s + '</svg>';
+}
+
+/** Dot plot per group with median line and IQR bar. groups: [{name, values:[{v,order,warmup}]}] */
+function dotChart(o) {
+  const groups = o.groups.filter(g => g.values.length);
+  if (!groups.length) return '<div class="muted small">no valid samples</div>';
+  const all = groups.flatMap(g => g.values.map(x => x.v)).filter(num);
+  const ymax = niceMax(Math.max(...all, 0) * 1.08), h = 190;
+  const f = frame({ xmin: 0, xmax: groups.length, ymin: 0, ymax, h, pad: { l: 54, r: 12, t: 10, b: 30 } });
+  let s = `<svg class="chart" viewBox="0 0 ${f.w} ${h}" role="img" aria-label="${esc(o.title)}">` + axes(f, { noX: true, yfmt: o.yfmt, yticks: 4 });
+  groups.forEach((g, i) => {
+    const cx = f.X(i + .5), c = colorOf(g.name), vs = g.values.filter(x => !x.warmup).map(x => x.v).filter(num), m = median(vs), q1 = pct(vs, 25), q3 = pct(vs, 75), nw = g.values.filter(x => x.warmup).length;
+    s += `<text x="${cx}" y="${h - 12}" text-anchor="middle" style="fill:var(--ink)">${esc(g.name)} (n=${vs.length}${nw ? ', ' + nw + ' warm-up hollow' : ''})</text>`;
+    if (q1 != null) s += `<rect x="${cx - 26}" y="${f.Y(q3)}" width="52" height="${Math.max(1, f.Y(q1) - f.Y(q3))}" style="fill:${c};opacity:.12"/>`;
+    g.values.forEach((x, j) => { if (!num(x.v)) return; const jx = ((j * 37) % 21 - 10) * 1.9; s += `<circle cx="${cx + jx}" cy="${f.Y(x.v)}" r="4.2" style="${x.warmup ? 'fill:none;stroke:' + c + ';stroke-width:1.5' : 'fill:' + c + ';opacity:.85'}"><title>${esc(g.name)} ${x.warmup ? 'warm-up (excluded)' : 'run'} #${x.order}: ${x.v.toFixed(3)}</title></circle>`; });
+    if (m != null) s += `<line x1="${cx - 30}" x2="${cx + 30}" y1="${f.Y(m)}" y2="${f.Y(m)}" style="stroke:var(--ink);stroke-width:2"/><text x="${cx + 34}" y="${f.Y(m) + 4}" style="fill:var(--ink)">${m.toFixed(2)}</text>`;
+  });
+  return s + '</svg>';
+}
+/** Same samples against execution order (drift shows as slope). */
+function orderChart(o) {
+  const groups = o.groups.filter(g => g.values.length);
+  const pts = groups.flatMap(g => g.values.map(x => ({ g: g.name, o: x.order, v: x.v }))).filter(p => num(p.v));
+  if (!pts.length) return '<div class="muted small">no valid samples</div>';
+  const xmax = Math.max(...pts.map(p => p.o)) + 1, ymax = niceMax(Math.max(...pts.map(p => p.v)) * 1.08);
+  const f = frame({ xmin: 0, xmax, ymin: 0, ymax, h: 170, pad: { l: 54, r: 12, t: 10, b: 22 } });
+  let s = `<svg class="chart" viewBox="0 0 ${f.w} 170" role="img" aria-label="${esc(o.title)}">` + axes(f, { xfmt: v => Math.round(v), yticks: 4 });
+  for (const g of groups) { const c = colorOf(g.name); const gp = g.values.filter(x => num(x.v)).sort((a, b) => a.order - b.order); s += `<path d="${pathOf(f, gp.map(x => [x.order, x.v]))}" style="fill:none;stroke:${c};opacity:.35"/>`; gp.forEach(x => { s += `<circle cx="${f.X(x.order)}" cy="${f.Y(x.v)}" r="4" style="${x.warmup ? 'fill:none;stroke:' + c + ';stroke-width:1.5' : 'fill:' + c}"><title>${esc(g.name)} ${x.warmup ? 'warm-up (excluded)' : 'run'} #${x.order}: ${x.v.toFixed(3)}</title></circle>`; }); }
+  return s + '</svg>' + legend(groups.map(g => ({ name: g.name, color: colorOf(g.name) })).concat([{ name: 'hollow = warm-up, excluded from statistics', color: 'transparent' }]));
+}
+function histSvg(vals, o) {
+  const v = vals.filter(num);
+  if (v.length < 3) return '<div class="muted small">too few points</div>';
+  const nb = 24, hi = Math.max(pct(v, 99) || 1, 1e-6), bins = new Array(nb).fill(0);
+  v.forEach(x => bins[Math.min(nb - 1, Math.floor(x / hi * nb))]++);
+  const mx = Math.max(...bins), w = 420, h = 60;
+  return `<svg viewBox="0 0 ${w} ${h + 14}" style="width:100%;max-width:${w}px" role="img" aria-label="${esc(o && o.label || 'histogram')}">` +
+    bins.map((c, i) => `<rect x="${i * w / nb + 1}" y="${h - c / mx * h}" width="${w / nb - 2}" height="${c / mx * h}" style="fill:var(--data);opacity:.8"><title>${(i * hi / nb).toFixed(1)}–${((i + 1) * hi / nb).toFixed(1)}: ${c}</title></rect>`).join('') +
+    `<text x="0" y="${h + 11}">0</text><text x="${w}" y="${h + 11}" text-anchor="end">${hi.toFixed(0)} ${esc(o && o.unit || '')}</text></svg>`;
+}
+
+/* ============================== live telemetry strip ============================== */
+const TELE = { latest: {}, hist: { gpu: [], cpu: [], engine: [], docker: [] }, connected: false };
+function pushTele(ev) { TELE.latest[ev.kind] = ev; const a = TELE.hist[ev.kind]; if (a) { a.push({ t: ev.wall, v: ev.v }); if (a.length > 180) a.shift(); } }
+function spark(vals, color, ymax) {
+  const v = vals.filter(num);
+  if (v.length < 2) return '<svg viewBox="0 0 100 20"></svg>';
+  const mx = ymax || Math.max(...v, 1e-6), n = v.length;
+  const d = v.map((y, i) => `${i ? 'L' : 'M'}${(i / (n - 1) * 100).toFixed(1)},${(19 - Math.min(y / mx, 1) * 18).toFixed(1)}`).join('');
+  return `<svg viewBox="0 0 100 20" preserveAspectRatio="none"><path d="${d}" style="fill:none;stroke:${color || 'var(--data)'};stroke-width:1.3;vector-effect:non-scaling-stroke"/></svg>`;
+}
+const G = k => (TELE.latest.gpu && TELE.latest.gpu.v) ? TELE.latest.gpu.v[k] : undefined;
+const gHist = k => TELE.hist.gpu.map(p => p.v[k]);
+function pickKey(m, res) { if (!m) return null; const keys = Object.keys(m); for (const re of res) { const k = keys.find(x => re.test(x)); if (k) return k; } return null; }
+const ENG_KEYS = {
+  active: [/numActiveRequests$/i, /requests?_running|running_requests|num_requests_running/i, /active/i],
+  queued: [/numQueuedRequests$/i, /requests?_waiting|waiting_requests|num_requests_waiting/i, /queued|waiting/i],
+  kvUsed: [/kvCacheStats\.usedNumBlocks$/i], kvMax: [/kvCacheStats\.maxNumBlocks$/i],
+  kvUtil: [/kv.*(usage|util|perc)/i],
+};
+function engineNow() {
+  const e = TELE.latest.engine && TELE.latest.engine.v;
+  if (!e || !e.available) return { note: e && e.note };
+  const note = e.note;
+  const m = e.m || {}, ka = pickKey(m, ENG_KEYS.active), kq = pickKey(m, ENG_KEYS.queued), ku = pickKey(m, ENG_KEYS.kvUsed), kx = pickKey(m, ENG_KEYS.kvMax), kp = pickKey(m, ENG_KEYS.kvUtil);
+  let kv = null; if (ku && kx && m[kx]) kv = m[ku] / m[kx] * 100; else if (kp) kv = m[kp] <= 1 ? m[kp] * 100 : m[kp];
+  return { active: ka ? m[ka] : null, queued: kq ? m[kq] : null, kv, keys: { ka, kq, ku, kx, kp }, m, note };
+}
+function tile(label, value, sub, sp, tone, wide, tip) {
+  return `<div class="tile ${tone ? 'tone-' + tone : ''} ${wide ? 'wide' : ''}" title="${esc(tip || '')}"><div class="l">${esc(label)}</div><div class="v">${value}${sub ? ` <small>${sub}</small>` : ''}</div>${sp || ''}</div>`;
+}
+function renderStrip() {
+  const g = TELE.latest.gpu && TELE.latest.gpu.v, c = TELE.latest.cpu && TELE.latest.cpu.v, d = TELE.latest.docker && TELE.latest.docker.v, en = engineNow();
+  let t = '';
+  if (!g || g.error) {
+    t += tile('GPU', '—', '', '', 'warn', true, g && g.error || 'waiting for nvidia-smi');
+  } else {
+    const thr = g.throttle || [], power = g['power.draw'], plim = g['power.limit'];
+    t += tile('GPU busy', fmt(g['utilization.gpu'], 0) + '<small>%</small>', '', spark(gHist('utilization.gpu'), 'var(--data)', 100), '', false, 'nvidia-smi utilization.gpu: share of time any kernel ran. It does not show how saturated the SMs or memory bus are.');
+    t += tile('VRAM', fmt(g['memory.used'] / 1024, 2), '/ ' + fmt(g['memory.total'] / 1024, 1) + ' GB', spark(gHist('memory.used'), 'var(--wait)', g['memory.total']), '', false, 'Includes the KV-cache pool the server preallocates at startup, so it does not show KV demand.');
+    const clk = g['clocks.sm'], cmax = g['clocks.max.sm'];
+    t += tile('SM clock', fmt(clk, 0), '/ ' + fmt(cmax, 0) + ' MHz', spark(gHist('clocks.sm'), 'var(--ok)', cmax || undefined), num(clk) && num(cmax) && clk < cmax * .8 && (g['utilization.gpu'] > 50) ? 'warn' : '', false, 'Well below max clock while busy usually means a power or thermal limit.');
+    t += tile('Power', fmt(power, 0), '/ ' + fmt(plim, 0) + ' W', spark(gHist('power.draw'), 'var(--bad)', plim || undefined), num(power) && num(plim) && power > plim * .93 ? 'warn' : '', false, 'Power draw versus the GPU power limit.');
+    t += tile('Temp', fmt(g['temperature.gpu'], 0), '°C', spark(gHist('temperature.gpu'), 'var(--wait)', 100));
+    t += tile('Throttle reasons', thr.length ? esc(thr.join(', ')) : 'none', '', '', thr.length ? 'bad' : 'ok', true, 'clocks_throttle_reasons.active decoded. SW_power_cap = the GPU is limited by its power budget.' + (g.throttle_hex ? ' raw ' + g.throttle_hex : ''));
+  }
+  t += tile('Busiest CPU core', c && !c.error ? fmt(c.max_core, 0) + '<small>%</small>' : '—', c && c.mean != null ? 'mean ' + fmt(c.mean, 0) + '%' : '', spark(TELE.hist.cpu.map(p => p.v.max_core), 'var(--info)', 100), c && c.max_core > 90 ? 'warn' : '', false, c && c.error || 'Host CPU (inside WSL2/Docker the container is not visible here; see the next tile).');
+  t += tile('Container CPU', d && !d.error && d.cpu_pct != null ? fmt(d.cpu_pct, 0) + '<small>%</small>' : '—', d && d.mem ? esc(String(d.mem).split('/')[0]) : '', spark(TELE.hist.docker.map(p => p.v.cpu_pct), 'var(--info)'), d && d.cpu_pct > 95 ? 'warn' : '', false, (d && d.error) || 'docker stats (100% = one core). Near 100% at low batch suggests a host-bound decode loop. Needs the container name in Setup.');
+  t += tile('Engine in flight / queued', num(en.active) ? `${fmt(en.active, 0)} / ${fmt(en.queued, 0)}` : '—', '', spark(TELE.hist.engine.map(p => { const e2 = p.v.m || {}; const k = pickKey(e2, ENG_KEYS.active); return k ? e2[k] : null; }), 'var(--data)'), num(en.queued) && en.queued > 0 ? 'warn' : '', false, en.note || 'Requests the server is running vs holding in its queue.');
+  t += tile('KV cache used', num(en.kv) ? fmt(en.kv, 0) + '<small>%</small>' : '—', '', '', num(en.kv) && en.kv > 90 ? 'warn' : '', false, 'Only available if the engine stats endpoint reports KV blocks.');
+  $('#strip').innerHTML = t;
+  const all = $('#engine-all'), e = TELE.latest.engine && TELE.latest.engine.v;
+  if (all.parentElement.open || !all.dataset.init) {
+    all.dataset.init = '1';
+    all.innerHTML = e && e.available ? Object.keys(e.m || {}).sort().map(k => `<div><span>${esc(k)}</span><b>${esc(fmt(e.m[k], 2))}</b></div>`).join('') || '<div class="muted">endpoint answered but returned no numeric fields (idle?)</div>'
+      : `<div class="muted" style="grid-column:1/-1">${esc((e && e.note) || 'no engine stats endpoint found yet')}</div>`;
+  }
+  $('#engine-hint').textContent = e && e.available ? `(${e.fmt}, ${Object.keys(e.m || {}).length} fields${e.iters_drained != null ? ', ' + e.iters_drained + ' iterations since last poll' : ''})` : '(not available)';
+}
+let stripTimer = null;
+function scheduleStrip() { if (stripTimer) return; stripTimer = setTimeout(() => { stripTimer = null; renderStrip(); }, 250); }
+function startTelemetry() {
+  const es = new EventSource(API + '/telemetry');
+  es.onopen = () => setConn(true);
+  es.onerror = () => setConn(false);
+  es.onmessage = e => { try { pushTele(JSON.parse(e.data)); scheduleStrip(); } catch (err) { /* ignore malformed */ } };
+}
+function setConn(ok) { TELE.connected = ok; const p = $('#conn'); p.textContent = ok ? 'lab connected' : 'lab unreachable'; p.className = 'pill ' + (ok ? 'ok' : 'bad'); }
+/* ============================== run view model ============================== */
+let CATALOG = [];
+let CONFIG = {};
+class RunView {
+  constructor(id, hist) {
+    this.id = id; this.hist = !!hist; this.events = []; this.reqs = new Map(); this.phases = []; this.samples = [];
+    this.tele = { gpu: [], engine: [], cpu: [], docker: [] };
+    this.info = null; this.status = 'running'; this.result = null; this.error = null; this.tEnd = 0; this.selected = null;
+    this.counts = { sent: 0, done: 0, failed: 0 }; this.es = null; this.lost = false; this.typeFilter = 'all'; this.text = '';
+  }
+  bump(ts) { if (num(ts) && ts > this.tEnd) this.tEnd = ts; }
+  handle(ev) {
+    this.events.push(ev);
+    switch (ev.type) {
+      case 'run.start': this.info = ev; break;
+      case 'phase': this.phases.push(ev); this.bump(ev.ts); break;
+      case 'note': this.bump(ev.ts); break;
+      case 'req.sent':
+        this.reqs.set(ev.rid, { rid: ev.rid, group: ev.group, label: ev.label, ts_send: ev.ts, body: ev.body, body_bytes: ev.body_bytes, meta: ev.meta, inflight_at_send: ev.inflight, done: false, status: 'running' });
+        this.counts.sent++; this.bump(ev.ts); break;
+      case 'req.first': { const r = this.reqs.get(ev.rid); if (r) r.ts_first = ev.ts; this.bump(ev.ts); break; }
+      case 'req.done': {
+        const r = this.reqs.get(ev.rid) || { rid: ev.rid };
+        Object.assign(r, ev, { done: true }); this.reqs.set(ev.rid, r);
+        this.counts.done++; if (ev.status !== 'ok') this.counts.failed++; this.bump(ev.ts_end); break;
+      }
+      case 'tele': if (this.tele[ev.kind]) this.tele[ev.kind].push({ ts: ev.ts, v: ev.v }); this.bump(ev.ts); break;
+      case 'sample': this.samples.push(ev); break;
+      case 'run.end': this.status = ev.status; this.result = ev.result; this.error = ev.error; break;
+      default: break;
+    }
+  }
+  reqList() { return Array.from(this.reqs.values()); }
+  inflightNow() { return this.reqList().filter(r => !r.done).length; }
+  specTitle() { const s = CATALOG.find(t => t.id === (this.info && this.info.test)); return s ? s.title : (this.info && this.info.test) || 'run'; }
+}
+const LIVE = { view: null, timer: null };
+
+function statBlock(items) { return `<div class="stat">${items.map(i => `<div><b>${i[1]}</b><span>${esc(i[0])}</span></div>`).join('')}</div>`; }
+function pill(text, cls) { return `<span class="pill ${cls || ''}">${esc(text)}</span>`; }
+
+/* ---------- tables and results ---------- */
+const NUMRE = /^[-+]?[\d.,]+(?:e[-+]?\d+)?\s*(%|x|ms|s)?$/i;
+function tableHtml(t) {
+  const cols = t.columns || [];
+  return `<h3>${esc(t.title)}</h3>${t.note ? `<div class="note">${esc(t.note)}</div>` : ''}<div class="tblwrap"><table class="tbl"><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${(t.rows || []).map(r => `<tr>${r.map(c => `<td class="${NUMRE.test(String(c).trim()) ? 'n' : ''}" title="${esc(c)}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function resultChart(c) {
+  let body = '';
+  if (c.kind === 'dots') body = dotChart({ groups: c.groups, title: c.title, yfmt: v => fmtAxis(v) });
+  else if (c.kind === 'order') body = orderChart({ groups: c.groups, title: c.title });
+  else if (c.kind === 'line') {
+    const xs = c.series.flatMap(s => s.points.map(p => p[0])), ys = c.series.flatMap(s => s.points.map(p => p[1]));
+    const series = c.series.map(s => ({ name: s.name, color: s.dash ? 'var(--muted)' : colorOf(s.name), pts: s.points, dash: s.dash, w: s.dash ? 1.1 : 2 }));
+    body = lineChart({ h: 210, xmin: Math.min(...xs), xmax: Math.max(...xs), ymin: 0, ymax: niceMax(Math.max(...ys) * 1.05), series, xfmt: v => (Math.round(v * 10) / 10), title: c.title, pad: { l: 54, b: 22 } }) + legend(series.map(s => ({ name: s.name, color: s.color })));
+  }
+  return `<h3>${esc(c.title)}</h3>${body}`;
+}
+function renderResult(res, v) {
+  if (!res) return '';
+  const q = res.quality;
+  let h = '<div class="card"><h2>Result</h2>';
+  if (q) {
+    h += `<div class="row">${pill(q.valid ? 'valid' : 'INVALID', q.valid ? 'ok' : 'bad')}${pill(q.n_requests + ' requests', '')}${pill(q.n_failed + ' failed (' + (q.failure_rate * 100).toFixed(1) + '%)', q.n_failed ? 'warn' : '')}${pill('client in flight max ' + q.max_inflight_client, '')}${pill('load-generator lag p95 ' + fmt(q.client_lag_ms.p95, 1) + ' ms', (q.client_lag_ms.p95 || 0) > 20 ? 'warn' : '')}</div>`;
+    if (q.n_failed) h += `<div class="note">Failure reasons: ${esc(JSON.stringify(q.failure_reasons))}. Click a red bar in the timeline to read the error.</div>`;
+  }
+  h += (res.summary || []).map(s => `<div class="callout ${esc(s.level)}"><div class="t">${esc(s.title)}</div><div class="d">${esc(s.detail)}</div></div>`).join('');
+  if (res.note) h += `<div class="note">${esc(res.note)}</div>`;
+  (res.charts || []).forEach(c => { h += resultChart(c); });
+  (res.tables || []).forEach(t => { h += tableHtml(t); });
+  (res.raw || []).forEach(r => { h += `<details class="raw"><summary>${esc(r.title)}</summary><pre class="raw">${esc(r.text)}</pre></details>`; });
+  h += `<div class="note" style="margin-top:10px">Every request behind these numbers is in the timeline, the request table and the event log below. ${v && !v.hist ? '' : ''}${v ? `<a href="${API}/runs/${esc(v.id)}" target="_blank" rel="noopener">Download run JSON</a> (includes environment, parameters, SHA-256 sidecar in the lab data folder).` : ''}</div></div>`;
+  return h;
+}
+
+/* ---------- live view ---------- */
+function buildLiveShell(v) {
+  $('#tab-live').innerHTML = `
+    <div id="lv-head" class="card"></div>
+    <div id="lv-result"></div>
+    <div class="card"><h2>Timeline on one shared time axis</h2>
+      <div class="note">Each bar is one request. Hatched amber = waiting for the first token (queued + prefill). Solid = generating. Red = failed. Click a bar for the full request, response and token timing. Dashed lines mark test phases. Below it, client and server concurrency, then GPU, clocks, power and throttling on the same axis.</div>
+      <div id="lv-charts"></div></div>
+    <div class="card"><h2>Requests</h2>
+      <div class="row" style="margin-bottom:6px"><input id="lv-reqfilter" type="text" placeholder="filter by id, group, label, status" style="max-width:320px"><label style="display:inline-flex;gap:5px;align-items:center;margin:0"><input id="lv-onlybad" type="checkbox">failed only</label><span id="lv-reqcount" class="muted small"></span></div>
+      <div id="lv-table"></div></div>
+    <div class="card"><h2>Event log</h2>
+      <div class="note">Every event the server emitted for this run, unmodified. Click a line to see its full JSON.</div>
+      <div class="row" style="margin-bottom:6px"><select id="lv-logtype" style="max-width:170px"><option value="all">all events</option><option value="req">requests</option><option value="tele">telemetry</option><option value="note">notes</option><option value="phase">phases</option><option value="sample">samples</option></select><input id="lv-logtext" type="text" placeholder="search text" style="max-width:280px"><span id="lv-logcount" class="muted small"></span></div>
+      <div id="lv-log" class="log"></div><pre id="lv-logdetail" class="raw" style="display:none"></pre></div>`;
+  $('#lv-reqfilter').oninput = () => renderReqTable(v);
+  $('#lv-onlybad').onchange = () => renderReqTable(v);
+  $('#lv-logtype').onchange = e => { v.typeFilter = e.target.value; renderLog(v); };
+  $('#lv-logtext').oninput = e => { v.text = e.target.value.toLowerCase(); renderLog(v); };
+  $('#lv-charts').onclick = e => { const g = e.target.closest('g[data-rid]'); if (g) openDrawer(v, g.dataset.rid); };
+  $('#lv-table').onclick = e => { const tr = e.target.closest('tr[data-rid]'); if (tr) openDrawer(v, tr.dataset.rid); };
+  $('#lv-log').onclick = e => { const d = e.target.closest('div[data-i]'); if (d) { const pre = $('#lv-logdetail'); pre.style.display = 'block'; pre.textContent = jsonPretty(v.events[+d.dataset.i]); } };
+}
+function scheduleLive(now) {
+  if (LIVE.timer && !now) return;
+  clearTimeout(LIVE.timer);
+  LIVE.timer = setTimeout(() => { LIVE.timer = null; renderLiveAll(); }, now ? 0 : (LIVE.view && LIVE.view.status === 'running' ? 400 : 60));
+}
+function renderLiveAll() {
+  const v = LIVE.view; if (!v) return;
+  renderHead(v); renderResultBox(v); renderCharts(v); renderReqTable(v); renderLog(v);
+}
+function renderHead(v) {
+  const running = v.status === 'running', ph = v.phases.length ? v.phases[v.phases.length - 1].name : '—';
+  const eng = engineNow();
+  const st = running ? pill(v.lost ? 'stream lost' : 'running', v.lost ? 'bad' : 'run') : pill(v.status, v.status === 'done' ? 'ok' : v.status === 'cancelled' ? 'warn' : 'bad');
+  $('#lv-head').innerHTML = `<div class="row"><h2 style="margin:0">${esc(v.specTitle())}</h2>${st}${v.info && v.info.label ? pill('label: ' + v.info.label, '') : ''}<span class="muted small mono">${esc(v.id)}</span><span class="grow"></span>${running && !v.hist ? '<button class="danger" id="lv-cancel">Cancel run</button>' : ''}</div>
+    ${statBlock([['elapsed', fmtS(v.tEnd)], ['sent', v.counts.sent], ['finished', v.counts.done], ['failed', `<span style="color:${v.counts.failed ? 'var(--bad)' : 'inherit'}">${v.counts.failed}</span>`], ['in flight (client)', v.inflightNow()], ['engine in flight / queued', num(eng.active) ? fmt(eng.active, 0) + ' / ' + fmt(eng.queued, 0) : '—'], ['events', v.events.length]])}
+    <div class="small"><span class="muted">Current step:</span> ${esc(ph)}${v.error ? ` <span style="color:var(--bad)">— ${esc(v.error)}</span>` : ''}</div>
+    ${v.info ? `<details class="raw"><summary>Parameters, configuration and environment used</summary><pre class="raw">${esc(jsonPretty({ params: v.info.params, config: v.info.cfg, env: v.info.env }))}</pre></details>` : ''}`;
+  const b = $('#lv-cancel'); if (b) b.onclick = async () => { b.disabled = true; try { await post('/runs/' + v.id + '/cancel'); } catch (e) { toast(e.message); } };
+}
+function renderResultBox(v) {
+  const box = $('#lv-result');
+  box.innerHTML = v.result ? renderResult(v.result, v) : (v.status === 'running' ? '<div class="card muted small">The verdict appears here when the run finishes. Everything it is computed from is already visible below as it happens.</div>' : '');
+}
+function chartBlock(title, right, svg, leg) { return `<div class="charttitle"><b>${esc(title)}</b><span>${right || ''}</span></div>${leg ? legend(leg) : ''}${svg}`; }
+const TFMT = t => (t < 10 ? t.toFixed(1) : String(Math.round(t))) + 's';
+function renderCharts(v) {
+  const xmax = Math.max(v.tEnd * 1.01, 1), reqs = v.reqList(), marks = v.phases.map(p => ({ x: p.ts, title: p.name }));
+  let h = chartBlock('Requests', `${reqs.length} bars`, gantt({ reqs, xmax, phases: v.phases, selected: v.selected }));
+  // client concurrency (step) from request start/end
+  const ev = [];
+  reqs.forEach(r => { ev.push([r.ts_send, 1]); if (r.done) ev.push([r.ts_end, -1]); });
+  ev.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  let c = 0; const cp = [[0, 0]]; ev.forEach(e => { c += e[1]; cp.push([e[0], c]); }); if (cp.length > 1) cp.push([xmax, c]);
+  const engS = v.tele.engine.filter(s => s.v && s.v.available), last = engS.length ? engS[engS.length - 1].v.m : null;
+  const ka = pickKey(last, ENG_KEYS.active), kq = pickKey(last, ENG_KEYS.queued);
+  const conc = [{ name: 'client in flight (requests the lab has open)', color: 'var(--data)', pts: cp, step: true, area: true }];
+  if (ka) conc.push({ name: 'server running (' + ka + ')', color: 'var(--ok)', pts: engS.map(s => [s.ts, s.v.m[ka]]), step: true });
+  if (kq) conc.push({ name: 'server queued (' + kq + ')', color: 'var(--wait)', pts: engS.map(s => [s.ts, s.v.m[kq]]), step: true });
+  const cpeak = Math.max(1, ...conc.flatMap(s => s.pts.map(p => p[1]))), cmax = cpeak <= 6 ? Math.ceil(cpeak) : niceMax(cpeak);
+  const lastEng = v.tele.engine.length ? v.tele.engine[v.tele.engine.length - 1].v : null;
+  h += chartBlock('Concurrency', ka ? '' : 'no server-side numbers in this run: ' + ((lastEng && lastEng.note) || 'the engine stats endpoint returned no fields'), lineChart({ xmax, ymax: cmax, series: conc, marks, h: 110, yticks: cmax <= 6 ? cmax : 4, xfmt: TFMT }), conc.map(s => ({ name: s.name, color: s.color })));
+  const gs = v.tele.gpu.filter(s => s.v && !s.v.error);
+  if (gs.length) {
+    const g0 = gs[gs.length - 1].v, bands = []; let open = null;
+    gs.forEach((s, i) => { const t = s.v.throttle || []; if (t.length && !open) open = { x0: s.ts, title: t.join(', ') }; if ((!t.length || i === gs.length - 1) && open) { open.x1 = s.ts; open.color = 'var(--bad)'; bands.push(open); open = null; } });
+    h += chartBlock('GPU busy and SM clock', bands.length ? 'red bands = clock throttling (' + bands.length + ')' : 'no throttling recorded',
+      lineChart({ xmax, ymax: 100, bands, marks, xfmt: TFMT, series: [{ name: 'GPU busy %', color: 'var(--data)', pts: gs.map(s => [s.ts, s.v['utilization.gpu']]) }, { name: 'SM clock, % of max', color: 'var(--ok)', pts: gs.map(s => [s.ts, s.v['clocks.max.sm'] ? s.v['clocks.sm'] / s.v['clocks.max.sm'] * 100 : null]) }] }),
+      [{ name: 'GPU busy %', color: 'var(--data)' }, { name: 'SM clock, % of max', color: 'var(--ok)' }]);
+    const plim = g0['power.limit'];
+    h += chartBlock('Power draw', plim ? `limit ${fmt(plim, 0)} W` : '', lineChart({ xfmt: TFMT, xmax, ymax: niceMax(Math.max(plim || 0, ...gs.map(s => s.v['power.draw'] || 0)) * 1.05), marks, series: [{ name: 'W', color: 'var(--bad)', pts: gs.map(s => [s.ts, s.v['power.draw']]) }], hlines: plim ? [{ y: plim, color: 'var(--muted)', label: 'power limit' }] : [] }));
+    h += chartBlock('VRAM in use', 'includes the preallocated KV pool', lineChart({ xfmt: TFMT, xmax, ymax: (g0['memory.total'] || 6144) / 1024, marks, series: [{ name: 'GB', color: 'var(--wait)', pts: gs.map(s => [s.ts, s.v['memory.used'] / 1024]) }], yfmt: v2 => v2.toFixed(1) }));
+  } else h += '<div class="note">No GPU samples (nvidia-smi unavailable or still starting). See the top strip for the error.</div>';
+  const ku = pickKey(last, ENG_KEYS.kvUsed), kx = pickKey(last, ENG_KEYS.kvMax);
+  if (ku && kx) h += chartBlock('KV cache blocks in use', 'real demand, unlike VRAM', lineChart({ xfmt: TFMT, xmax, ymax: 100, marks, series: [{ name: '% blocks used', color: 'var(--info)', pts: engS.map(s => [s.ts, s.v.m[kx] ? s.v.m[ku] / s.v.m[kx] * 100 : null]), area: true }] }));
+  const cs = v.tele.cpu.filter(s => s.v && !s.v.error), ds = v.tele.docker.filter(s => s.v && !s.v.error && s.v.cpu_pct != null);
+  if (cs.length || ds.length) {
+    const ser = [{ name: 'busiest host core %', color: 'var(--info)', pts: cs.map(s => [s.ts, s.v.max_core]) }, { name: 'container CPU % (100 = one core)', color: 'var(--wait)', pts: ds.map(s => [s.ts, s.v.cpu_pct]) }];
+    h += chartBlock('CPU', 'a decode loop pinned near one full core points at host overhead', lineChart({ xfmt: TFMT, xmax, ymax: niceMax(Math.max(100, ...ser.flatMap(s => s.pts.map(p => p[1] || 0)))), marks, series: ser }), ser.map(s => ({ name: s.name, color: s.color })));
+  }
+  $('#lv-charts').innerHTML = h;
+}
+function reqRow(r) {
+  const chunks = r.n_chunks, tok = r.completion_tokens;
+  return `<tr class="click ${r.status !== 'ok' && r.done ? 'failed' : ''} ${v_sel(r)}" data-rid="${esc(r.rid)}"><td>${esc(r.rid)}</td><td>${esc(r.group || '')}</td><td>${esc(r.label || '')}</td><td class="n">${r.inflight_at_send == null ? '—' : r.inflight_at_send}</td><td class="n">${fmt(r.ts_send, 2)}</td><td class="n">${r.done ? fmtMs(r.ttft_ms) : '…'}</td><td class="n">${r.done ? fmtMs(r.total_ms) : '…'}</td><td class="n">${r.prompt_tokens == null ? '—' : r.prompt_tokens}</td><td class="n">${tok == null ? '—' : tok + (r.tokens_estimated ? '~' : '')}</td><td class="n" title="${num(r.decode_tps) ? 'streaming decode rate' : 'non-streaming: output tokens / total time, prefill included'}">${num(r.decode_tps) ? fmt(r.decode_tps, 1) : num(r.overall_tps) ? fmt(r.overall_tps, 1) + '*' : '—'}</td><td class="n">${tok && chunks ? fmt(chunks / tok, 2) : '—'}</td><td>${esc(r.done ? (r.status + (r.http && r.http !== 200 ? ' ' + r.http : '')) : 'running')}</td><td>${esc(r.finish_reason || '')}</td></tr>`;
+}
+const v_sel = r => (LIVE.view && LIVE.view.selected === r.rid) ? 'sel' : '';
+function renderReqTable(v) {
+  const f = ($('#lv-reqfilter') || {}).value ? $('#lv-reqfilter').value.toLowerCase() : '', bad = $('#lv-onlybad') && $('#lv-onlybad').checked;
+  let list = v.reqList().sort((a, b) => a.ts_send - b.ts_send);
+  if (bad) list = list.filter(r => r.done && r.status !== 'ok');
+  if (f) list = list.filter(r => [r.rid, r.group, r.label, r.status].join(' ').toLowerCase().includes(f));
+  const total = list.length; if (list.length > 400) list = list.slice(-400);
+  $('#lv-reqcount').textContent = total > 400 ? `showing last 400 of ${total}` : `${total} requests`;
+  $('#lv-table').innerHTML = `<div class="tblwrap"><table class="tbl"><thead><tr><th>id</th><th>group</th><th>label</th><th title="requests the lab had open when this one was sent">in flight at send</th><th>sent at (s)</th><th>time to first token</th><th>total</th><th>prompt tok</th><th>output tok</th><th>decode tok/s</th><th title="stream chunks per output token; below 1 means several tokens per chunk">chunks/token</th><th>status</th><th>finish</th></tr></thead><tbody>${list.map(reqRow).join('')}</tbody></table></div>`;
+}
+function evSummary(ev) {
+  switch (ev.type) {
+    case 'run.start': return 'run.start ' + ev.test;
+    case 'phase': return 'phase ' + ev.name;
+    case 'note': return `note [${ev.level}] ${ev.text}`;
+    case 'req.sent': return `req.sent ${ev.rid} ${ev.group || ''} inflight=${ev.inflight}`;
+    case 'req.first': return `req.first ${ev.rid}`;
+    case 'req.done': return `req.done ${ev.rid} ${ev.status} ttft=${fmt(ev.ttft_ms, 0)}ms total=${fmt(ev.total_ms, 0)}ms tok=${ev.completion_tokens} tps=${fmt(ev.decode_tps, 1)}${ev.error ? ' err=' + String(ev.error).slice(0, 80) : ''}`;
+    case 'tele': { const x = ev.v || {}; return ev.kind === 'gpu' ? `tele gpu busy=${fmt(x['utilization.gpu'], 0)}% clk=${fmt(x['clocks.sm'], 0)} pwr=${fmt(x['power.draw'], 0)}W thr=${(x.throttle || []).join('+') || 'none'}${x.error ? ' ' + x.error : ''}` : ev.kind === 'engine' ? 'tele engine ' + (x.available ? Object.keys(x.m || {}).length + ' fields' : 'unavailable') : 'tele ' + ev.kind + ' ' + JSON.stringify(x).slice(0, 90); }
+    case 'sample': return `sample ${ev.cond} v=${fmt(ev.v, 2)}`;
+    case 'run.end': return 'run.end ' + ev.status;
+    default: return ev.type;
+  }
+}
+function renderLog(v) {
+  if (!$('#lv-log')) return;
+  const tf = v.typeFilter, tx = v.text, t0 = v.info ? v.info.t : (v.events[0] ? v.events[0].t : 0);
+  const rows = []; let n = 0;
+  for (let i = v.events.length - 1; i >= 0 && rows.length < 300; i--) {
+    const ev = v.events[i], k = ev.type.split('.')[0];
+    if (tf !== 'all' && k !== tf && !(tf === 'req' && k === 'req')) continue;
+    const line = evSummary(ev); if (tx && !line.toLowerCase().includes(tx)) continue;
+    rows.push(`<div data-i="${i}" class="k-${k === 'req' ? 'req' : k === 'tele' ? 'tele' : k === 'note' ? 'note' : k === 'run' ? 'run' : ''}">${fmt(num(ev.ts) ? ev.ts : ev.t - t0, 2)}s  ${esc(line)}</div>`);
+  }
+  $('#lv-log').innerHTML = rows.join('');
+  $('#lv-logcount').textContent = `showing newest ${rows.length} of ${v.events.length} events`;
+}
+
+/* ---------- request drawer ---------- */
+function kvRows(rows) { return `<table class="kvtable">${rows.map(r => `<tr><td>${esc(r[0])}</td><td>${r[1]}</td></tr>`).join('')}</table>`; }
+function openDrawer(v, rid) {
+  const r = v.reqs.get(rid); if (!r) return;
+  v.selected = rid; scheduleLive(true);
+  const gaps = r.gaps_ms || [], chunksPerTok = r.completion_tokens && r.n_chunks ? r.n_chunks / r.completion_tokens : null;
+  let h = `<div class="row"><h2 style="margin:0">Request ${esc(rid)}</h2>${pill(r.done ? r.status : 'running', r.done ? (r.status === 'ok' ? 'ok' : 'bad') : 'run')}<span class="grow"></span><button id="dr-close">Close</button></div>
+    <div class="muted small">${esc(r.group || '')} ${esc(r.label || '')} ${r.meta && Object.keys(r.meta).length ? '· ' + esc(JSON.stringify(r.meta)) : ''}</div>`;
+  h += '<h3>Timing</h3>' + kvRows([
+    ['sent at', fmtS(r.ts_send)], ['first token at', r.ts_first != null ? fmtS(r.ts_first) : '—'], ['finished at', r.done ? fmtS(r.ts_end) : 'running'],
+    ['time to first token', fmtMs(r.ttft_ms) + ' <span class="muted">(queue wait + prefill)</span>'], ['total', fmtMs(r.total_ms)],
+    ['decode window', r.ts_first != null && r.done ? fmtS(r.ts_end - r.ts_first) : '—'], ['requests open when sent', r.inflight_at_send == null ? '—' : r.inflight_at_send]]);
+  h += '<h3>Tokens</h3>' + kvRows([
+    ['prompt tokens (server-counted)', r.prompt_tokens == null ? '—' : r.prompt_tokens], ['output tokens', r.completion_tokens == null ? '—' : r.completion_tokens + (r.tokens_estimated ? ' (estimated from chunks; the server sent no usage)' : '')],
+    ['decode rate', num(r.decode_tps) ? fmt(r.decode_tps, 2) + ' tok/s <span class="muted">= (tokens − 1) / (last − first token time)</span>' : '— <span class="muted">(needs ≥16 tokens)</span>'],
+    ['stream chunks', r.n_chunks == null ? '—' : r.n_chunks], ['chunks arriving < 1 ms apart', num(r.burst_frac) ? fmt(r.burst_frac * 100, 0) + '%' + (r.burst_frac > 0.25 ? ' <span style="color:var(--bad)">— chunks were buffered and delivered together: per-token timing is NOT reliable (a stall in the lab, or buffering before it)</span>' : ' <span class="muted">(normal)</span>') : '—'], ['chunks per token', num(chunksPerTok) ? fmt(chunksPerTok, 2) + (chunksPerTok < .9 ? ' <span class="muted">— several tokens per chunk (speculative decoding or server-side batching of the stream)</span>' : '') : '—'],
+    ['finish reason', esc(r.finish_reason || '—')], ['HTTP status', r.http == null ? '—' : r.http], ['request body size', r.body_bytes == null ? '—' : r.body_bytes + ' bytes']]);
+  if (r.error) h += `<h3>Error</h3><pre class="raw" style="color:var(--bad)">${esc(r.error)}</pre>`;
+  if (gaps.length > 3) h += `<h3>Gaps between stream chunks</h3><div class="small muted">median ${fmt(median(gaps), 1)} ms · p95 ${fmt(pct(gaps, 95), 1)} ms · max ${fmt(Math.max(...gaps), 1)} ms · ${gaps.length} gaps</div>${histSvg(gaps, { unit: 'ms', label: 'chunk gaps' })}`;
+  if (r.tool_calls && r.tool_calls.length) h += `<h3>Tool calls the server parsed (${r.tool_calls.length})</h3><pre class="raw">${esc(jsonPretty(r.tool_calls))}</pre>`;
+  if (r.done) h += `<h3>Response text${(r.text_len || 0) > 3000 ? ' (first 3000 of ' + r.text_len + ' chars)' : ''}</h3><pre class="raw">${esc(r.text || '(empty)')}</pre>`;
+  if (r.reasoning) h += `<h3>Reasoning stream</h3><pre class="raw">${esc(r.reasoning)}</pre>`;
+  if (r.raw) h += `<details class="raw"><summary>Raw JSON response</summary><pre class="raw">${esc(r.raw)}</pre></details>`;
+  h += `<h3>Request body sent (long messages truncated in the log)</h3><pre class="raw">${esc(jsonPretty(r.body))}</pre>`;
+  $('#drawer').innerHTML = h; $('#drawer').classList.add('open');
+  $('#dr-close').onclick = closeDrawer;
+}
+function closeDrawer() { $('#drawer').classList.remove('open'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+function openLive(id, hist) {
+  if (LIVE.view && LIVE.view.es) { LIVE.view.es.close(); }
+  const v = new RunView(id, hist); LIVE.view = v; buildLiveShell(v); switchTab('live'); renderLiveAll();
+  const es = new EventSource(`${API}/runs/${id}/events`); v.es = es;
+  es.onmessage = e => {
+    let ev; try { ev = JSON.parse(e.data); } catch (err) { return; }
+    v.handle(ev);
+    if (ev.type === 'run.end') { es.close(); v.es = null; scheduleLive(true); refreshHistory(); } else scheduleLive();
+  };
+  es.onerror = () => { if (v.es === es && v.status === 'running') { es.close(); v.es = null; v.lost = true; scheduleLive(true); toast('Lost the event stream. The run may still be going: reopen it from History.'); } };
+}
+
+/* ---------- tests tab ---------- */
+function paramInput(tid, p) {
+  const id = `p-${tid}-${p.key}`, d = `data-test="${tid}" data-key="${p.key}" data-type="${p.type}"`;
+  let inp = '';
+  const dv = Array.isArray(p.default) ? p.default.join(', ') : p.default;
+  if (p.type === 'int' || p.type === 'float') inp = `<input id="${id}" type="number" ${d} value="${esc(dv)}" step="${p.type === 'int' ? 1 : 0.05}" ${p.min != null ? `min="${p.min}"` : ''} ${p.max != null ? `max="${p.max}"` : ''}>`;
+  else if (p.type === 'choice') inp = `<select id="${id}" ${d}>${p.options.map(o => `<option ${o === p.default ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  else if (p.type === 'multichoice') inp = `<div class="checks">${p.options.map(o => `<label><input type="checkbox" ${d} value="${esc(o)}" ${p.default.includes(o) ? 'checked' : ''}>${esc(o)}</label>`).join('')}</div>`;
+  else inp = `<input id="${id}" type="text" ${d} value="${esc(dv)}">`;
+  const full = p.type === 'multichoice' || p.type === 'text' ? 'full' : '';
+  return `<div class="${full}"><label for="${id}">${esc(p.label)}</label>${inp}${p.help ? `<div class="help">${esc(p.help)}</div>` : ''}</div>`;
+}
+function renderTests() {
+  $('#tab-tests').innerHTML = `<div class="card"><div class="row"><div style="flex:0 1 320px"><label for="next-label">Label for the next run</label><input id="next-label" type="text" placeholder="e.g. baseline, ngram-spec, tool_parser=qwen3" value="${esc(CONFIG.label || '')}"></div><div class="note grow">Labels are how you compare server configurations later in History. The lab cannot change the server's launch flags: relaunch the server yourself, change the label, run the same test again.</div></div></div>
+    <div class="grid2">${CATALOG.map(t => `<div class="card testcard"><h2>${esc(t.title)} <span class="muted small" style="font-weight:400">· ${esc(t.cost)}</span></h2><div class="q">${esc(t.question)}</div><div class="why">${esc(t.why)}</div>
+      <div class="params">${t.params.map(p => paramInput(t.id, p)).join('')}</div>
+      <div class="row"><button class="primary" data-run="${t.id}">Run test</button></div>
+      <div class="reading"><b>How to read the result</b>${t.reading.map(r => `<div>If <b>${esc(r.if)}</b> → ${esc(r.then)}</div>`).join('')}</div></div>`).join('')}</div>`;
+  $$('button[data-run]').forEach(b => b.onclick = () => runTest(b.dataset.run, b));
+}
+async function runTest(id, btn) {
+  const spec = CATALOG.find(t => t.id === id), params = {};
+  spec.params.forEach(p => {
+    const els = $$(`[data-test="${id}"][data-key="${p.key}"]`);
+    if (p.type === 'multichoice') params[p.key] = els.filter(e => e.checked).map(e => e.value);
+    else if (els[0]) params[p.key] = els[0].value;
+  });
+  btn.disabled = true;
+  try { const r = await post('/runs', { test: id, params, label: $('#next-label').value }); openLive(r.id, false); }
+  catch (e) { toast(e.message, 9000); } finally { btn.disabled = false; }
+}
+/* ============================== capture tab ============================== */
+const CAP = { entries: [], byId: new Map(), state: { active: 0, max_active: 0, count: 0 }, es: null, sel: null, timer: null, upstream: '' };
+function capUpsert(e) {
+  const i = CAP.entries.findIndex(x => x.id === e.id);
+  if (i >= 0) CAP.entries[i] = e; else CAP.entries.push(e);
+  if (CAP.entries.length > 400) CAP.entries.shift();
+}
+function scheduleCap() { if (CAP.timer) return; CAP.timer = setTimeout(() => { CAP.timer = null; renderCapture(); }, 300); }
+async function loadCapture() {
+  try {
+    const d = await api('/capture'); CAP.state = d.state; CAP.upstream = d.upstream || '';
+    CAP.entries = d.entries.slice().reverse();
+  } catch (e) { toast('Capture: ' + e.message); }
+  renderCaptureShell(); renderCapture();
+  if (!CAP.es) {
+    CAP.es = new EventSource(API + '/capture/events');
+    CAP.es.onmessage = m => { try { const ev = JSON.parse(m.data); if (ev.state) CAP.state = ev.state; capUpsert(ev.entry); scheduleCap(); } catch (e) { /* ignore */ } };
+  }
+}
+function renderCaptureShell() {
+  const url = location.origin + '/api/lab/proxy/v1';
+  const model = CONFIG.model || 'your-model-name';
+  $('#tab-capture').innerHTML = `
+    <div class="card"><h2>Record exactly what your coding client sends</h2>
+      <p class="small">Point the client at the lab's logging proxy instead of the server. The proxy forwards everything unchanged (including streaming) and records each request and response in full. This is the direct way to see whether the client sends a <span class="mono">tools</span> field, how many tool calls the model writes per turn, how long the client sits idle between requests, and whether it ever overlaps requests.</p>
+      <div class="row"><div style="flex:1 1 360px"><label>Proxy address to use as the client's API base</label><input id="cap-url" type="text" readonly value="${esc(url)}"></div>
+        <div style="flex:1 1 300px"><label>Forwards to (upstream)</label><input id="cap-up" type="text" value="${esc(CAP.upstream || CONFIG.upstream || '')}"></div><button id="cap-saveup" style="margin-top:16px">Save upstream</button><button id="cap-clear" style="margin-top:16px">Clear captured requests</button></div>
+      <details class="raw" open><summary>Continue configuration to use (fields checked against Continue's docs)</summary>
+        <div class="note">Edit <span class="mono">%USERPROFILE%\\.continue\\config.yaml</span> (VS Code: Continue panel, gear icon, Configure). Continue may need a window reload to pick it up.</div>
+        <pre class="raw">name: Local via lab proxy
+version: 1.0.0
+schema: v1
+models:
+  - name: Qwen2.5 1.5B via lab proxy
+    provider: openai
+    model: ${esc(model)}
+    apiBase: ${esc(url)}
+    apiKey: none
+    roles:
+      - chat
+      - edit
+      - apply
+    defaultCompletionOptions:
+      contextLength: 6144   # your server rejects prompts over 8192 tokens; leave margin
+      maxTokens: 1024
+      temperature: 0.2
+    # capabilities:
+    #   - tool_use          # experiment B: uncomment so Continue sends a native "tools" field</pre>
+        <div class="note"><b>Two captures worth doing.</b> A: as written (no capabilities line). Look at the "tools field" column and the system prompt: this shows how Continue asks for tools when it is not told the model supports them. B: uncomment <span class="mono">tool_use</span>, reload, repeat the same question. Compare "tool calls native / in text" and "most requests at once". Not verified: exactly how Continue budgets tokens against contextLength, so check the prompt-token column stays well under 8192.</div></details></div>
+    <div id="cap-stats" class="card"></div>
+    <div id="cap-insight"></div>
+    <div class="card"><h2>Request timeline</h2><div class="note">Bars that overlap in time are concurrent requests. If the bars never overlap, the client is issuing them one after another by itself. Colors are chat sessions.</div><div id="cap-gantt"></div></div>
+    <div class="card"><h2>Captured requests</h2><div id="cap-table"></div></div>
+    <div id="cap-detail"></div>`;
+  $('#cap-saveup').onclick = async () => { try { CONFIG = await post('/config', { upstream: $('#cap-up').value }); toast('Upstream saved'); } catch (e) { toast(e.message); } };
+  $('#cap-clear').onclick = async () => { await post('/capture/clear'); CAP.entries = []; CAP.state = { active: 0, max_active: 0, count: 0 }; CAP.sel = null; renderCapture(); };
+  $('#cap-gantt').onclick = e => { const g = e.target.closest('g[data-rid]'); if (g) capSelect(g.dataset.rid); };
+  $('#cap-table').onclick = e => { const tr = e.target.closest('tr[data-id]'); if (tr) capSelect(tr.dataset.id); };
+}
+function capSpan(e) { return { t0: e.wall, t1: e.wall + (e.resp && num(e.resp.total_ms) ? e.resp.total_ms / 1000 : 0) }; }
+function capInsights(list) {
+  const chat = list.filter(e => e.done && e.req && e.req.n_messages != null && e.session != null);
+  const sessions = new Map(); chat.forEach(e => { if (!sessions.has(e.session)) sessions.set(e.session, []); sessions.get(e.session).push(e); });
+  const rows = [];
+  sessions.forEach((es, sid) => {
+    es.sort((a, b) => a.wall - b.wall);
+    const spans = es.map(capSpan), start = spans[0].t0, end = Math.max(...spans.map(s => s.t1));
+    const ev = []; spans.forEach(s => { ev.push([s.t0, 1]); ev.push([s.t1, -1]); }); ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]); let c = 0, mx = 0; ev.forEach(x => { c += x[1]; mx = Math.max(mx, c); });
+    const busy = es.reduce((a, e) => a + (e.resp.total_ms || 0), 0) / 1000, gaps = es.map(e => e.gap_ms).filter(num);
+    const pts = es.map(e => e.resp.prompt_tokens).filter(num);
+    rows.push([sid, es.length, es.filter(e => e.req.has_tools_param).length + '/' + es.length, pts.length ? pts[0] + ' → ' + pts[pts.length - 1] : '—', fmtS(end - start), fmtS(busy), (end - start) > 0 ? (busy / (end - start) * 100).toFixed(0) + '%' : '—', fmtMs(median(gaps)), es.reduce((a, e) => a + (e.resp.n_native_tool_calls || 0), 0) + ' / ' + es.reduce((a, e) => a + (e.resp.n_hermes_in_content || 0), 0), mx]);
+  });
+  if (!rows.length) return '';
+  return `<div class="card"><h2>What the client is doing</h2><div class="note">One row per conversation (grouped by the first user message). "Server busy share" = time the server spent answering divided by wall-clock time of the conversation: the rest is the client thinking, reading files, or waiting. "Tool calls" = native tool_calls the server parsed / tool-call blocks visible in the text.</div>${tableHtml({ title: '', columns: ['session', 'requests', 'with tools field', 'prompt tokens first → last', 'wall time', 'server time', 'server busy share', 'median idle gap before a request', 'tool calls native / in text', 'max overlapping requests'], rows })}</div>`;
+}
+function renderCapture() {
+  if (!$('#cap-stats')) return;
+  const list = CAP.entries.slice().sort((a, b) => a.seq - b.seq), done = list.filter(e => e.done && e.resp);
+  const chat = list.filter(e => e.req && e.req.n_messages != null);
+  $('#cap-stats').innerHTML = `<h2>Summary</h2>` + statBlock([['requests captured', CAP.state.count], ['in flight now', CAP.state.active], ['most requests at once', `<span style="color:${CAP.state.max_active > 1 ? 'var(--ok)' : 'inherit'}">${CAP.state.max_active}</span>`], ['chat requests', chat.length], ['carrying a tools field', chat.filter(e => e.req.has_tools_param).length], ['median server time', fmtMs(median(done.map(e => e.resp.total_ms)))], ['median idle gap between requests', fmtMs(median(list.map(e => e.gap_ms)))]]) + (CAP.state.count ? '' : '<div class="empty">Nothing captured yet. Send a request through the proxy address above (for example, ask your coding assistant something).</div>');
+  $('#cap-insight').innerHTML = capInsights(list);
+  const t0 = list.length ? Math.min(...list.map(e => e.wall)) : 0, now = Date.now() / 1000;
+  const reqs = list.slice(-120).map(e => { const s = capSpan(e); return { rid: e.id, group: 'session ' + (e.session == null ? '-' : e.session), label: e.path, ts_send: e.wall - t0, ts_first: e.done && e.resp && num(e.resp.ttft_ms) ? e.wall - t0 + e.resp.ttft_ms / 1000 : null, ts_end: s.t1 - t0, done: e.done, status: e.done ? (e.status === 'ok' && (!e.http || e.http < 400) ? 'ok' : 'error') : 'running' }; });
+  const xmax = reqs.length ? Math.max(1, ...reqs.map(r => r.done ? r.ts_end : now - t0)) : 1;
+  $('#cap-gantt').innerHTML = reqs.length ? gantt({ reqs, xmax, phases: [], selected: CAP.sel }) : '<div class="muted small">No requests yet.</div>';
+  const rows = list.slice(-200).reverse().map(e => {
+    const r = e.req || {}, s = e.resp || {};
+    return `<tr class="click ${e.id === CAP.sel ? 'sel' : ''} ${e.done && (e.http >= 400 || s.error) ? 'failed' : ''}" data-id="${esc(e.id)}"><td class="n">${e.seq}</td><td>${new Date(e.wall * 1000).toLocaleTimeString()}</td><td>${esc(e.method + ' ' + e.path)}</td><td>${e.session == null ? '—' : e.session + '.' + e.turn}</td><td class="n" style="${e.active_at_start > 1 ? 'color:var(--ok);font-weight:650' : ''}">${e.active_at_start}</td><td class="n">${fmtMs(e.gap_ms)}</td><td>${r.n_messages == null ? '—' : r.n_messages + ' (' + esc(r.roles) + ')'}</td><td class="n">${r.chars_total == null ? '—' : r.chars_total}</td><td>${r.has_tools_param ? 'yes: ' + esc((r.tool_names || []).join(', ')) : r.n_messages == null ? '—' : 'no'}</td><td class="n">${s.prompt_tokens == null ? '—' : s.prompt_tokens}</td><td class="n">${s.completion_tokens == null ? '—' : s.completion_tokens}</td><td class="n">${e.done ? fmtMs(s.ttft_ms) : '…'}</td><td class="n">${e.done ? fmtMs(s.total_ms) : '…'}</td><td class="n">${fmt(s.decode_tps, 1)}</td><td>${e.done ? (s.n_native_tool_calls || 0) + ' / ' + (s.n_hermes_in_content || 0) + (s.shared_tags && Object.keys(s.shared_tags).length ? ' · tags ' + esc(JSON.stringify(s.shared_tags)) : '') : '…'}</td><td>${esc(e.done ? (e.http || '') + (s.error ? ' ' + s.error : '') : 'running')}</td></tr>`;
+  }).join('');
+  $('#cap-table').innerHTML = `<div class="tblwrap"><table class="tbl"><thead><tr><th>#</th><th>time</th><th>request</th><th title="conversation.turn">session</th><th title="requests open when this one arrived, including itself">open at start</th><th title="idle time since the previous request finished (only when nothing else was running)">idle gap</th><th>messages (roles)</th><th>chars</th><th>tools field</th><th>prompt tok</th><th>output tok</th><th>first token</th><th>total</th><th>tok/s</th><th title="native tool_calls / tool-call blocks in the text / tags in the answer that also appear in the system prompt">tool calls</th><th>status</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  if (CAP.sel) capDetail(CAP.sel, false);
+}
+async function capSelect(id) { CAP.sel = id; renderCapture(); await capDetail(id, true); }
+async function capDetail(id, scroll) {
+  let e; try { e = await api('/capture/' + id); } catch (err) { $('#cap-detail').innerHTML = `<div class="card muted small">${esc(err.message)}</div>`; return; }
+  const q = e.req || {}, s = e.resp || {};
+  $('#cap-detail').innerHTML = `<div class="card"><h2>Request ${esc(e.seq)}: ${esc(e.method + ' ' + e.path)}</h2>
+    ${kvRows([['model / stream / max_tokens / temperature', esc([q.model, q.stream, q.max_tokens, q.temperature].join(' / '))], ['messages', q.n_messages == null ? '—' : q.n_messages + ' (' + esc(q.roles) + ')  s=system u=user a=assistant t=tool'], ['tools field', q.has_tools_param ? esc((q.tool_names || []).join(', ')) + ' · tool_choice ' + esc(JSON.stringify(q.tool_choice)) : 'absent'], ['other request fields', esc((q.extra_keys || []).join(', ') || '—')], ['system prompt size', (q.system_chars || 0) + ' chars'], ['tag-like words in the system prompt', esc((q.system_tags || []).join(', ') || '—')], ['open when it started / idle before', `${e.active_at_start} / ${fmtMs(e.gap_ms)}`], ['first token / total', `${fmtMs(s.ttft_ms)} / ${fmtMs(s.total_ms)}`], ['prompt / output tokens', `${s.prompt_tokens == null ? '—' : s.prompt_tokens} / ${s.completion_tokens == null ? '—' : s.completion_tokens}`], ['tool calls: native / in text', `${s.n_native_tool_calls || 0} / ${s.n_hermes_in_content || 0}`], ['answer tags that are also in the system prompt', esc(JSON.stringify(s.shared_tags || {}))], ['finish reason', esc(s.finish_reason || '—')]])}
+    ${s.error ? `<pre class="raw" style="color:var(--bad)">${esc(s.error)}</pre>` : ''}
+    <h3>System prompt (start)</h3><pre class="raw">${esc(q.system_head || '(none)')}</pre>
+    <h3>Last user message (start)</h3><pre class="raw">${esc(q.last_user_head || '')}</pre>
+    <h3>Response</h3><pre class="raw">${esc(s.text || '(empty)')}</pre>
+    ${(s.native_tool_calls || []).length ? `<h3>Native tool calls</h3><pre class="raw">${esc(jsonPretty(s.native_tool_calls))}</pre>` : ''}
+    ${(s.gaps_ms || []).length > 3 ? `<h3>Gaps between stream chunks</h3>${histSvg(s.gaps_ms, { unit: 'ms' })}` : ''}
+    <details class="raw"><summary>Full request body as the client sent it${q.body_truncated ? ' (truncated at 300 KB)' : ''}</summary><pre class="raw">${esc(q.body || '')}</pre></details></div>`;
+  if (scroll) $('#cap-detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* ============================== history & compare ============================== */
+let HISTORY = [];
+async function refreshHistory() { try { HISTORY = await api('/runs'); } catch (e) { HISTORY = []; } if ($('#tab-history').classList.contains('on')) renderHistory(); }
+function paramBrief(p) { return Object.keys(p || {}).filter(k => !/seed|parser_note/.test(k)).map(k => k + '=' + (Array.isArray(p[k]) ? p[k].join(',') : p[k])).join(' ').slice(0, 90); }
+function renderHistory() {
+  const specTitle = id => (CATALOG.find(t => t.id === id) || {}).title || id;
+  const opts = [];
+  HISTORY.forEach(r => (r.samples || []).forEach(c => opts.push({ v: r.id + '|' + c, t: `${r.label || '(no label)'} · ${specTitle(r.test)} · ${c} · ${String(r.created || '').replace('T', ' ').slice(0, 16)}` })));
+  const sel = (id, i) => `<select id="${id}">${opts.map((o, j) => `<option value="${esc(o.v)}" ${j === i ? 'selected' : ''}>${esc(o.t)}</option>`).join('')}</select>`;
+  $('#tab-history').innerHTML = `<div class="card"><h2>Compare two sets of runs</h2><div class="note">Pick two sample sets (for example the same test under two server configurations, or two concurrency levels). Uses the exact Mann-Whitney test on run-level values, with effect size and a bootstrap interval. Warm-up runs are excluded.</div>
+    ${opts.length >= 2 ? `<div class="row"><div style="flex:1 1 380px"><label>A</label>${sel('cmp-a', 0)}</div><div style="flex:1 1 380px"><label>B (reference)</label>${sel('cmp-b', Math.min(1, opts.length - 1))}</div><button class="primary" id="cmp-go" style="margin-top:16px">Compare</button></div>` : '<div class="empty">Run a test that produces samples (per-stream speed, prefill, prefix reuse, fan-out) at least twice, or one with two conditions.</div>'}<div id="cmp-out"></div></div>
+    <div class="card"><h2>Saved runs</h2><div class="tblwrap"><table class="tbl"><thead><tr><th>when</th><th>test</th><th>label</th><th>status</th><th>valid</th><th>parameters</th><th></th></tr></thead><tbody>${HISTORY.map(r => `<tr><td>${esc(String(r.created || '').replace('T', ' ').replace('Z', ''))}</td><td>${esc(specTitle(r.test))}</td><td>${esc(r.label || '')}</td><td>${esc(r.status)}</td><td>${r.valid === false ? '<span style="color:var(--bad)">INVALID</span>' : r.valid ? 'yes' : '—'}</td><td class="mono" title="${esc(paramBrief(r.params))}">${esc(paramBrief(r.params))}</td><td><button data-open="${esc(r.id)}">Open</button> <a href="${API}/runs/${esc(r.id)}" target="_blank" rel="noopener">JSON</a></td></tr>`).join('') || '<tr><td colspan="7" class="muted">No runs yet.</td></tr>'}</tbody></table></div></div>`;
+  $$('button[data-open]').forEach(b => b.onclick = () => openLive(b.dataset.open, true));
+  const go = $('#cmp-go'); if (go) go.onclick = runCompare;
+}
+async function runCompare() {
+  const [ra, ca] = $('#cmp-a').value.split('|'), [rb, cb] = $('#cmp-b').value.split('|');
+  try {
+    const c = await post('/compare', { a: { run: ra, cond: ca }, b: { run: rb, cond: cb } });
+    const lo = c.diff_ci95 && c.diff_ci95[0], hi = c.diff_ci95 && c.diff_ci95[1];
+    const nameA = `A: ${c.a.label || c.a.test} ${c.a.cond}`, nameB = `B: ${c.b.label || c.b.test} ${c.b.cond}`;
+    $('#cmp-out').innerHTML = `<div class="callout info"><div class="t">A is ${fmt(c.ratio_median, 3)}× B (medians ${fmt(c.median_a, 2)} vs ${fmt(c.median_b, 2)})</div><div class="d">Difference of medians ${fmt(c.diff_median, 2)}, 95% bootstrap CI [${fmt(lo, 2)}, ${fmt(hi, 2)}]. Mann-Whitney U = ${fmt(c.mw.u, 1)}, p = ${num(c.mw.p) ? c.mw.p.toFixed(4) : '—'} (${esc(c.mw.method)}). Cliff's delta = ${fmt(c.cliffs.delta, 2)} (${esc(c.cliffs.label)}). n = ${c.n_a} vs ${c.n_b}.${c.warning ? ' ' + esc(c.warning) : ''}</div></div>` +
+      dotChart({ title: 'compare', groups: [{ name: nameA, values: c.values_a.map((v, i) => ({ v, order: i + 1 })) }, { name: nameB, values: c.values_b.map((v, i) => ({ v, order: i + 1 })) }] });
+  } catch (e) { toast(e.message, 8000); }
+}
+
+/* ============================== setup ============================== */
+function renderSetup() {
+  $('#tab-setup').innerHTML = `<div class="card"><h2>Connection</h2>
+    <div class="params"><div><label for="s-base">Server base URL</label><input id="s-base" type="text" value="${esc(CONFIG.base_url)}"></div>
+    <div><label for="s-model">Model name</label><div class="row" style="flex-wrap:nowrap"><input id="s-model" type="text" value="${esc(CONFIG.model)}"><button id="s-detect">Detect</button></div></div>
+    <div><label for="s-container">Docker container name</label><input id="s-container" type="text" value="${esc(CONFIG.container)}"><div class="help">Optional. Enables the launch-log scan (KV pool size) and container CPU.</div></div>
+    <div><label for="s-up">Capture proxy upstream</label><input id="s-up" type="text" value="${esc(CONFIG.upstream)}"></div>
+    <div><label for="s-timeout">Request timeout (s)</label><input id="s-timeout" type="number" value="${esc(CONFIG.request_timeout)}"></div>
+    <div><label for="s-poll">Poll engine stats (/metrics)</label><label style="color:var(--ink)"><input id="s-poll" type="checkbox" ${CONFIG.poll_engine ? 'checked' : ''}> on</label><div class="help">Keep OFF until the server runs with enable_iter_perf_stats. Until then it returns nothing, and I suspect each poll can stall requests for about 2 s.</div></div>
+    <div><label for="s-key">API key</label><input id="s-key" type="text" placeholder="${CONFIG.api_key_set ? 'set (leave empty to keep)' : 'none'}"></div>
+    <div class="full"><label for="s-extra">Extra JSON merged into every lab request body</label><textarea id="s-extra">${esc(CONFIG.extra_body)}</textarea><div class="help">For example {"ignore_eos": true} or {"min_tokens": 200} to force fixed-length outputs, if your server supports them. Invalid JSON is rejected.</div></div>
+    <div class="full"><label for="s-notes">Notes about the current server launch (saved with your setup)</label><textarea id="s-notes">${esc(CONFIG.notes)}</textarea><div class="help">Write the flags and config file you launched with (tool_parser, speculative_config, enable_block_reuse, max_batch_size...). It is shown with the run's configuration.</div></div></div>
+    <div class="row"><button class="primary" id="s-save">Save</button><span class="muted small">Saved next to the lab's run data.</span></div></div>
+    <div class="card"><h2>Getting the most detail out of the server</h2><div class="small">
+      <p><b>Engine stats.</b> The Live view shows in-flight and queued requests and KV usage only if the server exposes an engine stats endpoint. The lab tries <span class="mono">/metrics</span> and <span class="mono">/prometheus/metrics</span>. If neither answers, look for an option like <span class="mono">enable_iter_perf_stats</span> in the server's config file. I have not verified that it exists on build 1.3.0rc22, so run "Server &amp; engine probe" to find out what your build answers.</p>
+      <p><b>Container name.</b> Run <span class="mono">docker ps</span> and paste the name to get the KV pool size from the launch log and per-container CPU.</p>
+      <p><b>Run one test at a time.</b> The lab refuses to start a second one so runs never disturb each other. Close other GPU applications while measuring.</p></div></div>`;
+  $('#s-detect').onclick = async () => { try { await post('/config', { base_url: $('#s-base').value }); const d = await post('/detect-model'); $('#s-model').value = d.selected || ''; toast('Models: ' + (d.models || []).join(', ')); } catch (e) { toast(e.message, 8000); } };
+  $('#s-save').onclick = async () => {
+    const body = { base_url: $('#s-base').value, model: $('#s-model').value, container: $('#s-container').value, upstream: $('#s-up').value, request_timeout: +$('#s-timeout').value || 300, poll_engine: $('#s-poll').checked, extra_body: $('#s-extra').value, notes: $('#s-notes').value };
+    if ($('#s-key').value) body.api_key = $('#s-key').value;
+    try { CONFIG = await post('/config', body); toast('Saved'); cfgLine(); renderCaptureShell(); renderCapture(); } catch (e) { toast(e.message, 9000); }
+  };
+}
+function cfgLine() { $('#cfgline').textContent = `${CONFIG.base_url || ''} · ${CONFIG.model || 'model not set'}${CONFIG.container ? ' · ' + CONFIG.container : ''}`; }
+
+/* ============================== tabs and boot ============================== */
+function switchTab(name) {
+  $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name ? 'true' : 'false'));
+  $$('section.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + name));
+  if (name === 'history') { refreshHistory().then(renderHistory); }
+  if (name === 'live' && !LIVE.view) $('#tab-live').innerHTML = '<div class="empty">No run open. Start one from Tests, or open a saved one from History.</div>';
+  if (history.replaceState) history.replaceState(null, '', '#' + name);
+}
+async function boot() {
+  $$('#tabs button').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  setInterval(() => { $('#clock').textContent = new Date().toLocaleTimeString(); }, 1000);
+  startTelemetry(); renderStrip();
+  try { CONFIG = await api('/config'); CATALOG = await api('/tests'); setConn(true); }
+  catch (e) { setConn(false); toast('Cannot reach the lab API: ' + e.message, 9000); }
+  cfgLine(); renderTests(); renderSetup(); await refreshHistory(); loadCapture();
+  const running = HISTORY.find(r => r.status === 'running' || r.status === 'queued');
+  const h = (location.hash || '').slice(1);
+  if (running) openLive(running.id, false);
+  else if (['tests', 'live', 'capture', 'history', 'setup'].includes(h)) switchTab(h);
+}
+window.LabUI = { RunView, openLive, LIVE, renderLiveAll, buildLiveShell, boot, CAP, capUpsert, renderCapture, renderCaptureShell, TELE, pushTele, renderStrip, get CATALOG() { return CATALOG; }, set CATALOG(v) { CATALOG = v; }, set CONFIG(v) { CONFIG = v; }, renderTests, renderHistory, get HISTORY() { return HISTORY; }, set HISTORY(v) { HISTORY = v; } };
+if (!window.__LAB_NO_BOOT) boot();
+</script>
+</body>
+</html>

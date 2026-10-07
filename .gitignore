@@ -17,6 +17,9 @@ cache/
 profiles/
 capability_manifest_*.json
 
+# TRT-LLM lab: captured prompts/responses and local server config — never commit
+lab/lab_data/
+
 # IDE/editor
 .vscode/
 .idea/
