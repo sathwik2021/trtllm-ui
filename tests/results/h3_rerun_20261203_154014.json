@@ -1,0 +1,4861 @@
+{
+  "timestamp": "2026-12-03T15:51:35.395643",
+  "list_sha256": "8aab3c6c40d65eab68a3a3930227eb4862f94925f47dc31643574de1763d3a05",
+  "files": [
+    ".gitignore",
+    "backend/config_manager.py",
+    "backend/gpu_monitor.py",
+    "backend/model_manager.py",
+    "backend/request_tracker.py",
+    "backend/settings.py",
+    "backend/storage_manager.py",
+    "backend/test_request_tracker.py",
+    "backend/test_vram_estimator_phase2.py",
+    "backend/vram_estimator.py",
+    "frontend/index.html",
+    "frontend/style.css",
+    "lab/README.md",
+    "lab/drive_tests.py",
+    "lab/run_lab.py",
+    "lab/test_lab_stats.py",
+    "requirements.txt",
+    "run.py",
+    "scripts/REBOOT_TEST_CHECKLIST.md",
+    "scripts/uninstall-autostart.ps1",
+    "tests/test_request_tracker_peak.py",
+    "tools/fanout/README.md",
+    "tools/fanout/__main__.py",
+    "tools/fanout/mcp_server.py"
+  ],
+  "instruction": "Summarize what this file does in 3-4 sentences, then list its public functions.",
+  "max_tokens": 256,
+  "scratch_root": "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x",
+  "sample_command": [
+    "<PYTHON>",
+    "-m",
+    "tools.fanout",
+    "--glob",
+    "**/*",
+    "--instruction",
+    "Summarize what this file does in 3-4 sentences, then list its public functions.",
+    "--root",
+    "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\inputs",
+    "--out-dir",
+    "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\<run_id>",
+    "--port",
+    "8000",
+    "--max-concurrency",
+    "8",
+    "--max-tokens",
+    "256",
+    "--nonce",
+    "<run_id>",
+    "--per-file-nonce",
+    "--force"
+  ],
+  "input_sha256": {
+    ".gitignore": "3c15abf8f0676e0f3d2357dc54e358897533a69a440d52fb13a5f90baaf60d9f",
+    "backend/config_manager.py": "d6e6054a970fbeb44549a8961cbfaddcaf95036c06a21b0c6739ff97e2195a76",
+    "backend/gpu_monitor.py": "a4b0119027d7ceea470a08be8cde9953a42a3adff6fb436bfb6c86b87dbc5179",
+    "backend/model_manager.py": "334bcedff9540ebd8321184da073092350c271ee9f102c75c80c677616e810d3",
+    "backend/request_tracker.py": "c88167a469c9842e5207266b9694ab53f0f14fad5396799f1e9f075b3e861b82",
+    "backend/settings.py": "2552cc9aa7185fff4af7d374ff30e601a32ad18433f6f4d8526f41616def3c0b",
+    "backend/storage_manager.py": "d488f1f3ee4b05e33da0b678581f0c4f921cd4f0f797c047150e59423d59b7a7",
+    "backend/test_request_tracker.py": "915da40ad42569dfab4b512297d85375a0ab21a013b3d36efbf9dfb916adaf76",
+    "backend/test_vram_estimator_phase2.py": "ef90e1dbd553ba00b3d28b20503588b07a6ff1b1174a0df16a082f4550c199db",
+    "backend/vram_estimator.py": "2da3290236ffadd8755e10f0b3e123bdbdc8a86d6cab5dc12e042fd3e05ed8dc",
+    "frontend/index.html": "15335b848faa86180f1017e2f0ffcf82b2048947a57212558f77d0971e560b8f",
+    "frontend/style.css": "577b2aa1309645f440405fab48f168d281d14d394ee7b648a67a2faa9ae6ccde",
+    "lab/README.md": "a7b54299d36c02367cd788b085a0de84a0ba21d8c2bacc3079ffbc1465f2c650",
+    "lab/drive_tests.py": "2ac330c7d00e04cdf907721c4e0896682a7b0291145a76b751e762915142faa4",
+    "lab/run_lab.py": "ade7a11ba8ea49e078b2a37cc88d3ab31f36b6d1b490eb29b0a9b3bbf6d00d7c",
+    "lab/test_lab_stats.py": "c8f22433d6c04ade84355ada1d57d8c64edd9557cb380cfc748409c5f8e23efd",
+    "requirements.txt": "115c6bc94bbf3a6785aa7e8e42f28f60817045704c45a9dec3c3a3175e494527",
+    "run.py": "c7f8ba92dbf82dd88c85453eda5d567d9c71b9bfcc28eec528c3518ee4278f9e",
+    "scripts/REBOOT_TEST_CHECKLIST.md": "efa05f84225cec4f578fc66fa68534520cc252cd10149ecc437cc71ca8f9f9ad",
+    "scripts/uninstall-autostart.ps1": "f365cad870a3f5e28b4a210de8d9175a48dd2e99adb40571f2e8e76f0d25fc63",
+    "tests/test_request_tracker_peak.py": "b11f5fe201de6e98ef4e630d9f828536173d2514a3e3398c1a7b305a29661297",
+    "tools/fanout/README.md": "61b84f4c0c225698cb810109c28203c1b0b3f8e6da46dd9b8bbfb3f1e6de4719",
+    "tools/fanout/__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+    "tools/fanout/mcp_server.py": "c15429e53d3c191eea9668a81a0504ad3ec73560de3352e4d56905673a01177d"
+  },
+  "pre_run_engine_check": {
+    "probe_ok": true,
+    "probe_latency_s": 0.4227,
+    "probe_completion_tokens": 2,
+    "sequential_c1_runs": [
+      {
+        "idx": 0,
+        "latency_s": 0.9162,
+        "completion_tokens": 33,
+        "tok_s": 36.017
+      },
+      {
+        "idx": 1,
+        "latency_s": 0.9136,
+        "completion_tokens": 33,
+        "tok_s": 36.119
+      },
+      {
+        "idx": 2,
+        "latency_s": 1.0234,
+        "completion_tokens": 37,
+        "tok_s": 36.156
+      },
+      {
+        "idx": 3,
+        "latency_s": 1.0287,
+        "completion_tokens": 37,
+        "tok_s": 35.967
+      },
+      {
+        "idx": 4,
+        "latency_s": 0.7834,
+        "completion_tokens": 28,
+        "tok_s": 35.743
+      }
+    ],
+    "sequential_c1_median_tok_s": 36.017
+  },
+  "heartbeat": {
+    "interval_s": 1.0,
+    "n_samples": 665,
+    "max_gap_s": 1.039,
+    "gaps_over_3x_interval": 0,
+    "errors": 0,
+    "error_samples": [],
+    "samples": [
+      {
+        "t": 1796292619.776,
+        "latency_ms": 5.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292620.783,
+        "latency_ms": 4.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292621.799,
+        "latency_ms": 4.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292622.804,
+        "latency_ms": 4.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292623.811,
+        "latency_ms": 18.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292624.832,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292625.852,
+        "latency_ms": 4.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292626.867,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292627.875,
+        "latency_ms": 4.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292628.88,
+        "latency_ms": 19.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292629.904,
+        "latency_ms": 18.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292630.934,
+        "latency_ms": 4.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292631.939,
+        "latency_ms": 15.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292632.962,
+        "latency_ms": 18.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292633.993,
+        "latency_ms": 5.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292635.004,
+        "latency_ms": 2.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292636.009,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292637.016,
+        "latency_ms": 3.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292638.022,
+        "latency_ms": 21.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292639.047,
+        "latency_ms": 17.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292640.078,
+        "latency_ms": 20.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292641.104,
+        "latency_ms": 18.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292642.129,
+        "latency_ms": 18.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292643.155,
+        "latency_ms": 18.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292644.186,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292645.195,
+        "latency_ms": 18.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292646.214,
+        "latency_ms": 17.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292647.236,
+        "latency_ms": 17.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292648.257,
+        "latency_ms": 17.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292649.284,
+        "latency_ms": 12.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292650.304,
+        "latency_ms": 3.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292651.309,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292652.316,
+        "latency_ms": 21.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292653.343,
+        "latency_ms": 20.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292654.369,
+        "latency_ms": 18.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292655.394,
+        "latency_ms": 18.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292656.413,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292657.425,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292658.435,
+        "latency_ms": 18.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292659.454,
+        "latency_ms": 16.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292660.476,
+        "latency_ms": 19.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292661.497,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292662.507,
+        "latency_ms": 4.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292663.514,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292664.518,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292665.522,
+        "latency_ms": 2.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292666.533,
+        "latency_ms": 19.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292667.558,
+        "latency_ms": 18.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292668.583,
+        "latency_ms": 4.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292669.591,
+        "latency_ms": 22.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292670.616,
+        "latency_ms": 18.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292671.641,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292672.654,
+        "latency_ms": 3.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292673.658,
+        "latency_ms": 21.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292674.693,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292675.699,
+        "latency_ms": 19.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292676.729,
+        "latency_ms": 2.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292677.732,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292678.741,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292679.765,
+        "latency_ms": 2.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292680.77,
+        "latency_ms": 19.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292681.798,
+        "latency_ms": 6.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292682.806,
+        "latency_ms": 19.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292683.831,
+        "latency_ms": 20.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292684.856,
+        "latency_ms": 5.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292685.864,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292686.88,
+        "latency_ms": 5.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292687.89,
+        "latency_ms": 18.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292688.914,
+        "latency_ms": 18.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292689.934,
+        "latency_ms": 17.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292690.954,
+        "latency_ms": 6.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292691.965,
+        "latency_ms": 17.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292692.988,
+        "latency_ms": 2.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292693.995,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292695.014,
+        "latency_ms": 24.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292696.045,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292697.054,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292698.07,
+        "latency_ms": 19.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292699.095,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292700.103,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292701.111,
+        "latency_ms": 2.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292702.122,
+        "latency_ms": 13.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292703.138,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292704.148,
+        "latency_ms": 20.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292705.173,
+        "latency_ms": 16.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292706.198,
+        "latency_ms": 20.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292707.233,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292708.248,
+        "latency_ms": 2.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292709.258,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292710.273,
+        "latency_ms": 4.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292711.29,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292712.307,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292713.326,
+        "latency_ms": 15.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292714.348,
+        "latency_ms": 18.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292715.381,
+        "latency_ms": 2.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292716.398,
+        "latency_ms": 16.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292717.422,
+        "latency_ms": 17.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292718.447,
+        "latency_ms": 17.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292719.472,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292720.502,
+        "latency_ms": 17.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292721.524,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292722.552,
+        "latency_ms": 17.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292723.572,
+        "latency_ms": 18.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292724.596,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292725.603,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292726.622,
+        "latency_ms": 4.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292727.639,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292728.663,
+        "latency_ms": 3.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292729.675,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292730.705,
+        "latency_ms": 17.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292731.733,
+        "latency_ms": 16.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292732.762,
+        "latency_ms": 18.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292733.786,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292734.789,
+        "latency_ms": 4.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292735.806,
+        "latency_ms": 14.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292736.834,
+        "latency_ms": 2.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292737.839,
+        "latency_ms": 18.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292738.872,
+        "latency_ms": 3.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292739.882,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292740.889,
+        "latency_ms": 17.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292741.914,
+        "latency_ms": 18.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292742.943,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292743.947,
+        "latency_ms": 18.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292744.971,
+        "latency_ms": 17.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292745.988,
+        "latency_ms": 18.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292747.014,
+        "latency_ms": 19.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292748.04,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292749.056,
+        "latency_ms": 3.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292750.062,
+        "latency_ms": 19.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292751.088,
+        "latency_ms": 18.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292752.112,
+        "latency_ms": 18.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292753.136,
+        "latency_ms": 19.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292754.161,
+        "latency_ms": 18.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292755.186,
+        "latency_ms": 17.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292756.212,
+        "latency_ms": 19.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292757.244,
+        "latency_ms": 17.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292758.276,
+        "latency_ms": 17.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292759.294,
+        "latency_ms": 27.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292760.332,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292761.344,
+        "latency_ms": 18.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292762.38,
+        "latency_ms": 5.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292763.386,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292764.402,
+        "latency_ms": 18.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292765.427,
+        "latency_ms": 18.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292766.451,
+        "latency_ms": 18.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292767.476,
+        "latency_ms": 2.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292768.485,
+        "latency_ms": 18.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292769.507,
+        "latency_ms": 17.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292770.526,
+        "latency_ms": 18.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292771.549,
+        "latency_ms": 18.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292772.583,
+        "latency_ms": 20.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292773.605,
+        "latency_ms": 17.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292774.625,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292775.641,
+        "latency_ms": 17.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292776.665,
+        "latency_ms": 19.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292777.686,
+        "latency_ms": 4.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292778.691,
+        "latency_ms": 18.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292779.716,
+        "latency_ms": 5.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292780.724,
+        "latency_ms": 2.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292781.732,
+        "latency_ms": 2.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292782.741,
+        "latency_ms": 2.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292783.749,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292784.753,
+        "latency_ms": 18.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292785.773,
+        "latency_ms": 18.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292786.795,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292787.805,
+        "latency_ms": 20.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292788.829,
+        "latency_ms": 7.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292789.84,
+        "latency_ms": 4.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292790.847,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292791.86,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292792.866,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292793.88,
+        "latency_ms": 18.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292794.912,
+        "latency_ms": 20.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292795.946,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292796.955,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292797.963,
+        "latency_ms": 2.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292798.967,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292799.971,
+        "latency_ms": 12.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292800.988,
+        "latency_ms": 16.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292802.005,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292803.012,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292804.02,
+        "latency_ms": 2.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292805.025,
+        "latency_ms": 17.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292806.045,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292807.053,
+        "latency_ms": 21.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292808.078,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292809.086,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292810.09,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292811.095,
+        "latency_ms": 3.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292812.103,
+        "latency_ms": 18.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292813.129,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292814.137,
+        "latency_ms": 19.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292815.161,
+        "latency_ms": 19.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292816.186,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292817.194,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292818.212,
+        "latency_ms": 3.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292819.217,
+        "latency_ms": 18.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292820.236,
+        "latency_ms": 18.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292821.266,
+        "latency_ms": 2.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292822.283,
+        "latency_ms": 29.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292823.314,
+        "latency_ms": 17.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292824.333,
+        "latency_ms": 20.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292825.359,
+        "latency_ms": 19.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292826.384,
+        "latency_ms": 18.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292827.407,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292828.41,
+        "latency_ms": 4.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292829.419,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292830.429,
+        "latency_ms": 3.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292831.435,
+        "latency_ms": 3.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292832.444,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292833.447,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292834.469,
+        "latency_ms": 18.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292835.5,
+        "latency_ms": 22.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292836.527,
+        "latency_ms": 4.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292837.537,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292838.543,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292839.558,
+        "latency_ms": 19.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292840.583,
+        "latency_ms": 3.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292841.591,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292842.598,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292843.614,
+        "latency_ms": 6.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292844.625,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292845.636,
+        "latency_ms": 18.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292846.658,
+        "latency_ms": 18.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292847.69,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292848.695,
+        "latency_ms": 2.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292849.704,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292850.707,
+        "latency_ms": 18.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292851.729,
+        "latency_ms": 17.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292852.748,
+        "latency_ms": 3.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292853.758,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292854.763,
+        "latency_ms": 27.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292855.799,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292856.806,
+        "latency_ms": 18.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292857.836,
+        "latency_ms": 14.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292858.862,
+        "latency_ms": 18.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292859.88,
+        "latency_ms": 3.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292860.889,
+        "latency_ms": 3.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292861.897,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292862.905,
+        "latency_ms": 3.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292863.912,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292864.935,
+        "latency_ms": 4.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292865.954,
+        "latency_ms": 3.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292866.96,
+        "latency_ms": 27.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292867.988,
+        "latency_ms": 8.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292869.005,
+        "latency_ms": 2.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292870.02,
+        "latency_ms": 6.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292871.029,
+        "latency_ms": 16.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292872.047,
+        "latency_ms": 4.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292873.054,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292874.062,
+        "latency_ms": 20.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292875.087,
+        "latency_ms": 5.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292876.106,
+        "latency_ms": 18.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292877.128,
+        "latency_ms": 19.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292878.156,
+        "latency_ms": 4.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292879.161,
+        "latency_ms": 15.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292880.183,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292881.186,
+        "latency_ms": 17.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292882.211,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292883.219,
+        "latency_ms": 19.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292884.251,
+        "latency_ms": 17.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292885.268,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292886.284,
+        "latency_ms": 18.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292887.309,
+        "latency_ms": 18.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292888.335,
+        "latency_ms": 2.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292889.34,
+        "latency_ms": 18.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292890.359,
+        "latency_ms": 18.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292891.388,
+        "latency_ms": 2.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292892.392,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292893.406,
+        "latency_ms": 17.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292894.423,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292895.436,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292896.448,
+        "latency_ms": 16.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292897.469,
+        "latency_ms": 5.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292898.477,
+        "latency_ms": 10.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292899.493,
+        "latency_ms": 4.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292900.498,
+        "latency_ms": 5.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292901.514,
+        "latency_ms": 22.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292902.538,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292903.547,
+        "latency_ms": 22.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292904.574,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292905.588,
+        "latency_ms": 4.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292906.595,
+        "latency_ms": 2.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292907.6,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292908.609,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292909.623,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292910.629,
+        "latency_ms": 4.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292911.635,
+        "latency_ms": 18.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292912.661,
+        "latency_ms": 16.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292913.682,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292914.689,
+        "latency_ms": 19.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292915.713,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292916.722,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292917.74,
+        "latency_ms": 18.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292918.763,
+        "latency_ms": 19.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292919.789,
+        "latency_ms": 4.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292920.797,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292921.802,
+        "latency_ms": 20.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292922.829,
+        "latency_ms": 17.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292923.847,
+        "latency_ms": 18.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292924.866,
+        "latency_ms": 3.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292925.871,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292926.878,
+        "latency_ms": 17.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292927.901,
+        "latency_ms": 4.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292928.918,
+        "latency_ms": 17.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292929.936,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292930.948,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292931.954,
+        "latency_ms": 19.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292932.985,
+        "latency_ms": 4.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292934.002,
+        "latency_ms": 4.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292935.012,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292936.02,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292937.027,
+        "latency_ms": 8.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292938.042,
+        "latency_ms": 3.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292939.047,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292940.066,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292941.076,
+        "latency_ms": 4.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292942.085,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292943.093,
+        "latency_ms": 3.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292944.101,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292945.114,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292946.118,
+        "latency_ms": 18.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292947.143,
+        "latency_ms": 3.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292948.151,
+        "latency_ms": 18.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292949.176,
+        "latency_ms": 3.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292950.183,
+        "latency_ms": 17.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292951.214,
+        "latency_ms": 15.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292952.231,
+        "latency_ms": 5.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292953.241,
+        "latency_ms": 4.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292954.256,
+        "latency_ms": 17.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292955.279,
+        "latency_ms": 14.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292956.3,
+        "latency_ms": 5.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292957.309,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292958.313,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292959.326,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292960.338,
+        "latency_ms": 3.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292961.355,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292962.364,
+        "latency_ms": 3.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292963.375,
+        "latency_ms": 4.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292964.383,
+        "latency_ms": 17.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292965.404,
+        "latency_ms": 17.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292966.424,
+        "latency_ms": 2.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292967.435,
+        "latency_ms": 16.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292968.465,
+        "latency_ms": 17.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292969.488,
+        "latency_ms": 17.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292970.513,
+        "latency_ms": 20.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292971.537,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292972.554,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292973.567,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292974.571,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292975.587,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292976.595,
+        "latency_ms": 17.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292977.613,
+        "latency_ms": 19.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292978.633,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292979.637,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292980.645,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292981.659,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292982.67,
+        "latency_ms": 17.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292983.703,
+        "latency_ms": 3.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292984.717,
+        "latency_ms": 18.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292985.745,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292986.754,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292987.76,
+        "latency_ms": 18.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292988.794,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292989.803,
+        "latency_ms": 17.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292990.835,
+        "latency_ms": 18.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292991.859,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292992.869,
+        "latency_ms": 3.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292993.877,
+        "latency_ms": 17.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292994.909,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292995.92,
+        "latency_ms": 17.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292996.943,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292997.952,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292998.959,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796292999.967,
+        "latency_ms": 18.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293000.994,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293002.0,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293003.016,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293004.031,
+        "latency_ms": 2.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293005.04,
+        "latency_ms": 17.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293006.058,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293007.066,
+        "latency_ms": 17.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293008.091,
+        "latency_ms": 3.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293009.099,
+        "latency_ms": 3.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293010.117,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293011.13,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293012.15,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293013.155,
+        "latency_ms": 19.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293014.181,
+        "latency_ms": 17.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293015.199,
+        "latency_ms": 3.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293016.216,
+        "latency_ms": 17.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293017.235,
+        "latency_ms": 4.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293018.241,
+        "latency_ms": 17.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293019.264,
+        "latency_ms": 18.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293020.294,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293021.299,
+        "latency_ms": 18.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293022.324,
+        "latency_ms": 17.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293023.343,
+        "latency_ms": 18.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293024.363,
+        "latency_ms": 19.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293025.396,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293026.407,
+        "latency_ms": 16.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293027.431,
+        "latency_ms": 17.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293028.463,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293029.487,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293030.496,
+        "latency_ms": 22.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293031.52,
+        "latency_ms": 18.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293032.544,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293033.553,
+        "latency_ms": 20.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293034.583,
+        "latency_ms": 20.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293035.606,
+        "latency_ms": 3.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293036.611,
+        "latency_ms": 3.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293037.621,
+        "latency_ms": 18.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293038.647,
+        "latency_ms": 3.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293039.661,
+        "latency_ms": 18.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293040.68,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293041.703,
+        "latency_ms": 19.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293042.725,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293043.729,
+        "latency_ms": 17.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293044.75,
+        "latency_ms": 18.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293045.777,
+        "latency_ms": 2.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293046.784,
+        "latency_ms": 3.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293047.791,
+        "latency_ms": 3.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293048.8,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293049.807,
+        "latency_ms": 3.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293050.815,
+        "latency_ms": 18.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293051.834,
+        "latency_ms": 17.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293052.859,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293053.867,
+        "latency_ms": 17.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293054.891,
+        "latency_ms": 18.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293055.91,
+        "latency_ms": 17.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293056.933,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293057.94,
+        "latency_ms": 17.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293058.959,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293059.978,
+        "latency_ms": 17.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293060.997,
+        "latency_ms": 17.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293062.025,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293063.039,
+        "latency_ms": 12.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293064.061,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293065.075,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293066.085,
+        "latency_ms": 3.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293067.097,
+        "latency_ms": 4.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293068.107,
+        "latency_ms": 13.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293069.135,
+        "latency_ms": 5.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293070.148,
+        "latency_ms": 20.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293071.177,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293072.189,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293073.197,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293074.205,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293075.214,
+        "latency_ms": 3.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293076.222,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293077.238,
+        "latency_ms": 28.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293078.269,
+        "latency_ms": 17.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293079.295,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293080.319,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293081.336,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293082.346,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293083.354,
+        "latency_ms": 21.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293084.385,
+        "latency_ms": 18.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293085.406,
+        "latency_ms": 22.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293086.434,
+        "latency_ms": 18.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293087.453,
+        "latency_ms": 17.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293088.478,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293089.488,
+        "latency_ms": 18.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293090.511,
+        "latency_ms": 17.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293091.54,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293092.548,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293093.56,
+        "latency_ms": 4.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293094.569,
+        "latency_ms": 3.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293095.587,
+        "latency_ms": 4.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293096.604,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293097.608,
+        "latency_ms": 17.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293098.627,
+        "latency_ms": 17.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293099.653,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293100.661,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293101.676,
+        "latency_ms": 3.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293102.686,
+        "latency_ms": 2.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293103.701,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293104.709,
+        "latency_ms": 19.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293105.735,
+        "latency_ms": 2.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293106.742,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293107.756,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293108.774,
+        "latency_ms": 20.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293109.801,
+        "latency_ms": 2.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293110.806,
+        "latency_ms": 2.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293111.813,
+        "latency_ms": 2.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293112.825,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293113.857,
+        "latency_ms": 3.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293114.864,
+        "latency_ms": 3.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293115.873,
+        "latency_ms": 18.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293116.892,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293117.915,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293118.933,
+        "latency_ms": 18.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293119.964,
+        "latency_ms": 16.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293120.981,
+        "latency_ms": 17.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293121.999,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293123.006,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293124.014,
+        "latency_ms": 18.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293125.048,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293126.061,
+        "latency_ms": 17.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293127.08,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293128.096,
+        "latency_ms": 16.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293129.115,
+        "latency_ms": 2.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293130.129,
+        "latency_ms": 19.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293131.155,
+        "latency_ms": 19.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293132.18,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293133.196,
+        "latency_ms": 18.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293134.228,
+        "latency_ms": 19.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293135.253,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293136.269,
+        "latency_ms": 27.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293137.297,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293138.312,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293139.318,
+        "latency_ms": 2.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293140.329,
+        "latency_ms": 17.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293141.353,
+        "latency_ms": 3.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293142.361,
+        "latency_ms": 17.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293143.386,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293144.394,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293145.411,
+        "latency_ms": 18.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293146.441,
+        "latency_ms": 18.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293147.467,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293148.484,
+        "latency_ms": 13.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293149.501,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293150.51,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293151.525,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293152.539,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293153.551,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293154.554,
+        "latency_ms": 18.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293155.585,
+        "latency_ms": 17.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293156.611,
+        "latency_ms": 4.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293157.626,
+        "latency_ms": 17.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293158.643,
+        "latency_ms": 2.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293159.659,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293160.674,
+        "latency_ms": 4.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293161.681,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293162.685,
+        "latency_ms": 17.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293163.707,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293164.716,
+        "latency_ms": 4.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293165.731,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293166.74,
+        "latency_ms": 2.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293167.743,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293168.749,
+        "latency_ms": 17.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293169.773,
+        "latency_ms": 3.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293170.782,
+        "latency_ms": 17.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293171.806,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293172.814,
+        "latency_ms": 20.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293173.837,
+        "latency_ms": 4.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293174.841,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293175.853,
+        "latency_ms": 2.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293176.87,
+        "latency_ms": 17.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293177.896,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293178.912,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293179.931,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293180.939,
+        "latency_ms": 4.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293181.946,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293182.956,
+        "latency_ms": 18.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293183.974,
+        "latency_ms": 19.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293184.998,
+        "latency_ms": 26.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293186.037,
+        "latency_ms": 26.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293187.068,
+        "latency_ms": 16.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293188.085,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293189.104,
+        "latency_ms": 18.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293190.129,
+        "latency_ms": 17.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293191.151,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293192.155,
+        "latency_ms": 3.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293193.167,
+        "latency_ms": 3.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293194.171,
+        "latency_ms": 16.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293195.192,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293196.201,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293197.22,
+        "latency_ms": 17.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293198.253,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293199.257,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293200.269,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293201.286,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293202.3,
+        "latency_ms": 17.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293203.319,
+        "latency_ms": 18.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293204.336,
+        "latency_ms": 17.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293205.367,
+        "latency_ms": 16.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293206.385,
+        "latency_ms": 17.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293207.402,
+        "latency_ms": 18.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293208.433,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293209.443,
+        "latency_ms": 18.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293210.47,
+        "latency_ms": 16.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293211.5,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293212.507,
+        "latency_ms": 2.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293213.517,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293214.524,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293215.534,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293216.541,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293217.549,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293218.556,
+        "latency_ms": 17.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293219.582,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293220.592,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293221.6,
+        "latency_ms": 17.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293222.624,
+        "latency_ms": 19.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293223.653,
+        "latency_ms": 18.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293224.673,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293225.682,
+        "latency_ms": 3.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293226.698,
+        "latency_ms": 19.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293227.723,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293228.735,
+        "latency_ms": 16.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293229.757,
+        "latency_ms": 18.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293230.787,
+        "latency_ms": 18.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293231.814,
+        "latency_ms": 2.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293232.82,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293233.829,
+        "latency_ms": 17.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293234.849,
+        "latency_ms": 17.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293235.871,
+        "latency_ms": 16.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293236.902,
+        "latency_ms": 17.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293237.931,
+        "latency_ms": 4.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293238.937,
+        "latency_ms": 19.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293239.956,
+        "latency_ms": 17.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293240.986,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293241.989,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293243.004,
+        "latency_ms": 16.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293244.021,
+        "latency_ms": 18.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293245.047,
+        "latency_ms": 2.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293246.058,
+        "latency_ms": 17.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293247.077,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293248.08,
+        "latency_ms": 17.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293249.102,
+        "latency_ms": 17.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293250.127,
+        "latency_ms": 17.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293251.146,
+        "latency_ms": 4.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293252.161,
+        "latency_ms": 3.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293253.177,
+        "latency_ms": 18.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293254.197,
+        "latency_ms": 4.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293255.202,
+        "latency_ms": 19.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293256.227,
+        "latency_ms": 19.4,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293257.252,
+        "latency_ms": 17.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293258.277,
+        "latency_ms": 4.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293259.287,
+        "latency_ms": 17.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293260.309,
+        "latency_ms": 3.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293261.32,
+        "latency_ms": 17.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293262.35,
+        "latency_ms": 2.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293263.354,
+        "latency_ms": 4.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293264.361,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293265.376,
+        "latency_ms": 20.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293266.401,
+        "latency_ms": 18.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293267.424,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293268.434,
+        "latency_ms": 3.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293269.45,
+        "latency_ms": 17.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293270.476,
+        "latency_ms": 2.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293271.483,
+        "latency_ms": 19.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293272.51,
+        "latency_ms": 18.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293273.531,
+        "latency_ms": 17.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293274.549,
+        "latency_ms": 3.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293275.558,
+        "latency_ms": 17.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293276.576,
+        "latency_ms": 18.7,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293277.599,
+        "latency_ms": 5.3,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293278.607,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293279.616,
+        "latency_ms": 8.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293280.639,
+        "latency_ms": 18.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293281.672,
+        "latency_ms": 3.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293282.681,
+        "latency_ms": 3.2,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293283.699,
+        "latency_ms": 17.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293284.728,
+        "latency_ms": 18.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293285.748,
+        "latency_ms": 3.8,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293286.754,
+        "latency_ms": 17.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293287.773,
+        "latency_ms": 18.5,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293288.8,
+        "latency_ms": 22.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293289.822,
+        "latency_ms": 4.1,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293290.829,
+        "latency_ms": 2.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293291.836,
+        "latency_ms": 2.9,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293292.842,
+        "latency_ms": 3.0,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293293.855,
+        "latency_ms": 2.6,
+        "status": 200,
+        "err": ""
+      },
+      {
+        "t": 1796293294.861,
+        "latency_ms": 17.8,
+        "status": 200,
+        "err": ""
+      }
+    ]
+  },
+  "runs": [
+    {
+      "run_id": "h3r-20261203_154014-c1-warmup",
+      "arm": "c1",
+      "concurrency": 1,
+      "warmup": true,
+      "ok": true,
+      "returncode": 0,
+      "cmd": [
+        "<PYTHON>",
+        "-m",
+        "tools.fanout",
+        "--glob",
+        "**/*",
+        "--instruction",
+        "Summarize what this file does in 3-4 sentences, then list its public functions.",
+        "--root",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\inputs",
+        "--out-dir",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c1-warmup",
+        "--port",
+        "8000",
+        "--max-concurrency",
+        "1",
+        "--max-tokens",
+        "256",
+        "--nonce",
+        "h3r-20261203_154014-c1-warmup",
+        "--per-file-nonce",
+        "--force"
+      ],
+      "wall_s": 88.6474,
+      "subprocess_wall_s": 89.1655,
+      "n_ok": 24,
+      "n_err": 0,
+      "total_completion_tokens": 3133,
+      "agg_tok_s": 35.3423,
+      "effective_concurrency": 0.9987,
+      "real_overlap_peak": 1,
+      "inflight_token_peak": 9993,
+      "token_admission_waits": 67,
+      "total_prompt_tokens": 16764,
+      "total_est_tokens": 16313,
+      "token_estimate_ratio": 0.9731,
+      "max_prompt_tokens": 1350,
+      "max_est_tokens": 1333,
+      "finish_reasons": {
+        "stop": 19,
+        "length": 5
+      },
+      "length_rate": 0.20833333333333334,
+      "mean_output_tokens": 130.54166666666666,
+      "engine_dead": false,
+      "stderr": "",
+      "output_dir": "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c1-warmup"
+    },
+    {
+      "run_id": "h3r-20261203_154014-c8-warmup",
+      "arm": "c8",
+      "concurrency": 8,
+      "warmup": true,
+      "ok": true,
+      "returncode": 0,
+      "cmd": [
+        "<PYTHON>",
+        "-m",
+        "tools.fanout",
+        "--glob",
+        "**/*",
+        "--instruction",
+        "Summarize what this file does in 3-4 sentences, then list its public functions.",
+        "--root",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\inputs",
+        "--out-dir",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c8-warmup",
+        "--port",
+        "8000",
+        "--max-concurrency",
+        "8",
+        "--max-tokens",
+        "256",
+        "--nonce",
+        "h3r-20261203_154014-c8-warmup",
+        "--per-file-nonce",
+        "--force"
+      ],
+      "wall_s": 20.8666,
+      "subprocess_wall_s": 21.2656,
+      "n_ok": 24,
+      "n_err": 0,
+      "total_completion_tokens": 3323,
+      "agg_tok_s": 159.25,
+      "effective_concurrency": 6.3966,
+      "real_overlap_peak": 8,
+      "inflight_token_peak": 9998,
+      "token_admission_waits": 79,
+      "total_prompt_tokens": 16764,
+      "total_est_tokens": 16313,
+      "token_estimate_ratio": 0.9731,
+      "max_prompt_tokens": 1350,
+      "max_est_tokens": 1333,
+      "finish_reasons": {
+        "stop": 18,
+        "length": 6
+      },
+      "length_rate": 0.25,
+      "mean_output_tokens": 138.45833333333334,
+      "engine_dead": false,
+      "stderr": "",
+      "output_dir": "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c8-warmup"
+    },
+    {
+      "run_id": "h3r-20261203_154014-c1-r01",
+      "arm": "c1",
+      "concurrency": 1,
+      "warmup": false,
+      "ok": true,
+      "returncode": 0,
+      "cmd": [
+        "<PYTHON>",
+        "-m",
+        "tools.fanout",
+        "--glob",
+        "**/*",
+        "--instruction",
+        "Summarize what this file does in 3-4 sentences, then list its public functions.",
+        "--root",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\inputs",
+        "--out-dir",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c1-r01",
+        "--port",
+        "8000",
+        "--max-concurrency",
+        "1",
+        "--max-tokens",
+        "256",
+        "--nonce",
+        "h3r-20261203_154014-c1-r01",
+        "--per-file-nonce",
+        "--force"
+      ],
+      "wall_s": 90.0528,
+      "subprocess_wall_s": 90.4687,
+      "n_ok": 24,
+      "n_err": 0,
+      "total_completion_tokens": 3185,
+      "agg_tok_s": 35.3682,
+      "effective_concurrency": 0.999,
+      "real_overlap_peak": 1,
+      "inflight_token_peak": 9992,
+      "token_admission_waits": 66,
+      "total_prompt_tokens": 16764,
+      "total_est_tokens": 16295,
+      "token_estimate_ratio": 0.972,
+      "max_prompt_tokens": 1350,
+      "max_est_tokens": 1332,
+      "finish_reasons": {
+        "stop": 19,
+        "length": 5
+      },
+      "length_rate": 0.20833333333333334,
+      "mean_output_tokens": 132.70833333333334,
+      "engine_dead": false,
+      "stderr": "",
+      "output_dir": "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c1-r01"
+    },
+    {
+      "run_id": "h3r-20261203_154014-c8-r01",
+      "arm": "c8",
+      "concurrency": 8,
+      "warmup": false,
+      "ok": true,
+      "returncode": 0,
+      "cmd": [
+        "<PYTHON>",
+        "-m",
+        "tools.fanout",
+        "--glob",
+        "**/*",
+        "--instruction",
+        "Summarize what this file does in 3-4 sentences, then list its public functions.",
+        "--root",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\inputs",
+        "--out-dir",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c8-r01",
+        "--port",
+        "8000",
+        "--max-concurrency",
+        "8",
+        "--max-tokens",
+        "256",
+        "--nonce",
+        "h3r-20261203_154014-c8-r01",
+        "--per-file-nonce",
+        "--force"
+      ],
+      "wall_s": 19.9942,
+      "subprocess_wall_s": 20.4132,
+      "n_ok": 24,
+      "n_err": 0,
+      "total_completion_tokens": 3218,
+      "agg_tok_s": 160.9465,
+      "effective_concurrency": 6.5259,
+      "real_overlap_peak": 8,
+      "inflight_token_peak": 9985,
+      "token_admission_waits": 70,
+      "total_prompt_tokens": 16764,
+      "total_est_tokens": 16295,
+      "token_estimate_ratio": 0.972,
+      "max_prompt_tokens": 1350,
+      "max_est_tokens": 1332,
+      "finish_reasons": {
+        "stop": 20,
+        "length": 4
+      },
+      "length_rate": 0.16666666666666666,
+      "mean_output_tokens": 134.08333333333334,
+      "engine_dead": false,
+      "stderr": "",
+      "output_dir": "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c8-r01"
+    },
+    {
+      "run_id": "h3r-20261203_154014-c1-r02",
+      "arm": "c1",
+      "concurrency": 1,
+      "warmup": false,
+      "ok": true,
+      "returncode": 0,
+      "cmd": [
+        "<PYTHON>",
+        "-m",
+        "tools.fanout",
+        "--glob",
+        "**/*",
+        "--instruction",
+        "Summarize what this file does in 3-4 sentences, then list its public functions.",
+        "--root",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\inputs",
+        "--out-dir",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c1-r02",
+        "--port",
+        "8000",
+        "--max-concurrency",
+        "1",
+        "--max-tokens",
+        "256",
+        "--nonce",
+        "h3r-20261203_154014-c1-r02",
+        "--per-file-nonce",
+        "--force"
+      ],
+      "wall_s": 91.1407,
+      "subprocess_wall_s": 91.5581,
+      "n_ok": 24,
+      "n_err": 0,
+      "total_completion_tokens": 3194,
+      "agg_tok_s": 35.0447,
+      "effective_concurrency": 0.9991,
+      "real_overlap_peak": 1,
+      "inflight_token_peak": 9992,
+      "token_admission_waits": 66,
+      "total_prompt_tokens": 16764,
+      "total_est_tokens": 16295,
+      "token_estimate_ratio": 0.972,
+      "max_prompt_tokens": 1350,
+      "max_est_tokens": 1332,
+      "finish_reasons": {
+        "stop": 19,
+        "length": 5
+      },
+      "length_rate": 0.20833333333333334,
+      "mean_output_tokens": 133.08333333333334,
+      "engine_dead": false,
+      "stderr": "",
+      "output_dir": "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c1-r02"
+    },
+    {
+      "run_id": "h3r-20261203_154014-c8-r02",
+      "arm": "c8",
+      "concurrency": 8,
+      "warmup": false,
+      "ok": true,
+      "returncode": 0,
+      "cmd": [
+        "<PYTHON>",
+        "-m",
+        "tools.fanout",
+        "--glob",
+        "**/*",
+        "--instruction",
+        "Summarize what this file does in 3-4 sentences, then list its public functions.",
+        "--root",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\inputs",
+        "--out-dir",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c8-r02",
+        "--port",
+        "8000",
+        "--max-concurrency",
+        "8",
+        "--max-tokens",
+        "256",
+        "--nonce",
+        "h3r-20261203_154014-c8-r02",
+        "--per-file-nonce",
+        "--force"
+      ],
+      "wall_s": 20.1124,
+      "subprocess_wall_s": 20.5547,
+      "n_ok": 24,
+      "n_err": 0,
+      "total_completion_tokens": 3238,
+      "agg_tok_s": 160.995,
+      "effective_concurrency": 6.5397,
+      "real_overlap_peak": 8,
+      "inflight_token_peak": 9985,
+      "token_admission_waits": 74,
+      "total_prompt_tokens": 16764,
+      "total_est_tokens": 16295,
+      "token_estimate_ratio": 0.972,
+      "max_prompt_tokens": 1350,
+      "max_est_tokens": 1332,
+      "finish_reasons": {
+        "stop": 19,
+        "length": 5
+      },
+      "length_rate": 0.20833333333333334,
+      "mean_output_tokens": 134.91666666666666,
+      "engine_dead": false,
+      "stderr": "",
+      "output_dir": "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c8-r02"
+    },
+    {
+      "run_id": "h3r-20261203_154014-c1-r03",
+      "arm": "c1",
+      "concurrency": 1,
+      "warmup": false,
+      "ok": true,
+      "returncode": 0,
+      "cmd": [
+        "<PYTHON>",
+        "-m",
+        "tools.fanout",
+        "--glob",
+        "**/*",
+        "--instruction",
+        "Summarize what this file does in 3-4 sentences, then list its public functions.",
+        "--root",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\inputs",
+        "--out-dir",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c1-r03",
+        "--port",
+        "8000",
+        "--max-concurrency",
+        "1",
+        "--max-tokens",
+        "256",
+        "--nonce",
+        "h3r-20261203_154014-c1-r03",
+        "--per-file-nonce",
+        "--force"
+      ],
+      "wall_s": 91.3148,
+      "subprocess_wall_s": 91.7477,
+      "n_ok": 24,
+      "n_err": 0,
+      "total_completion_tokens": 3229,
+      "agg_tok_s": 35.3612,
+      "effective_concurrency": 0.999,
+      "real_overlap_peak": 1,
+      "inflight_token_peak": 9992,
+      "token_admission_waits": 66,
+      "total_prompt_tokens": 16764,
+      "total_est_tokens": 16295,
+      "token_estimate_ratio": 0.972,
+      "max_prompt_tokens": 1350,
+      "max_est_tokens": 1332,
+      "finish_reasons": {
+        "stop": 19,
+        "length": 5
+      },
+      "length_rate": 0.20833333333333334,
+      "mean_output_tokens": 134.54166666666666,
+      "engine_dead": false,
+      "stderr": "",
+      "output_dir": "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c1-r03"
+    },
+    {
+      "run_id": "h3r-20261203_154014-c8-r03",
+      "arm": "c8",
+      "concurrency": 8,
+      "warmup": false,
+      "ok": true,
+      "returncode": 0,
+      "cmd": [
+        "<PYTHON>",
+        "-m",
+        "tools.fanout",
+        "--glob",
+        "**/*",
+        "--instruction",
+        "Summarize what this file does in 3-4 sentences, then list its public functions.",
+        "--root",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\inputs",
+        "--out-dir",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c8-r03",
+        "--port",
+        "8000",
+        "--max-concurrency",
+        "8",
+        "--max-tokens",
+        "256",
+        "--nonce",
+        "h3r-20261203_154014-c8-r03",
+        "--per-file-nonce",
+        "--force"
+      ],
+      "wall_s": 19.8178,
+      "subprocess_wall_s": 20.2267,
+      "n_ok": 24,
+      "n_err": 0,
+      "total_completion_tokens": 3181,
+      "agg_tok_s": 160.5122,
+      "effective_concurrency": 6.5291,
+      "real_overlap_peak": 8,
+      "inflight_token_peak": 9985,
+      "token_admission_waits": 72,
+      "total_prompt_tokens": 16764,
+      "total_est_tokens": 16295,
+      "token_estimate_ratio": 0.972,
+      "max_prompt_tokens": 1350,
+      "max_est_tokens": 1332,
+      "finish_reasons": {
+        "stop": 19,
+        "length": 5
+      },
+      "length_rate": 0.20833333333333334,
+      "mean_output_tokens": 132.54166666666666,
+      "engine_dead": false,
+      "stderr": "",
+      "output_dir": "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c8-r03"
+    },
+    {
+      "run_id": "h3r-20261203_154014-c1-r04",
+      "arm": "c1",
+      "concurrency": 1,
+      "warmup": false,
+      "ok": true,
+      "returncode": 0,
+      "cmd": [
+        "<PYTHON>",
+        "-m",
+        "tools.fanout",
+        "--glob",
+        "**/*",
+        "--instruction",
+        "Summarize what this file does in 3-4 sentences, then list its public functions.",
+        "--root",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\inputs",
+        "--out-dir",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c1-r04",
+        "--port",
+        "8000",
+        "--max-concurrency",
+        "1",
+        "--max-tokens",
+        "256",
+        "--nonce",
+        "h3r-20261203_154014-c1-r04",
+        "--per-file-nonce",
+        "--force"
+      ],
+      "wall_s": 94.4518,
+      "subprocess_wall_s": 94.8703,
+      "n_ok": 24,
+      "n_err": 0,
+      "total_completion_tokens": 3346,
+      "agg_tok_s": 35.4255,
+      "effective_concurrency": 0.9989,
+      "real_overlap_peak": 1,
+      "inflight_token_peak": 9992,
+      "token_admission_waits": 66,
+      "total_prompt_tokens": 16764,
+      "total_est_tokens": 16295,
+      "token_estimate_ratio": 0.972,
+      "max_prompt_tokens": 1350,
+      "max_est_tokens": 1332,
+      "finish_reasons": {
+        "stop": 18,
+        "length": 6
+      },
+      "length_rate": 0.25,
+      "mean_output_tokens": 139.41666666666666,
+      "engine_dead": false,
+      "stderr": "",
+      "output_dir": "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c1-r04"
+    },
+    {
+      "run_id": "h3r-20261203_154014-c8-r04",
+      "arm": "c8",
+      "concurrency": 8,
+      "warmup": false,
+      "ok": true,
+      "returncode": 0,
+      "cmd": [
+        "<PYTHON>",
+        "-m",
+        "tools.fanout",
+        "--glob",
+        "**/*",
+        "--instruction",
+        "Summarize what this file does in 3-4 sentences, then list its public functions.",
+        "--root",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\inputs",
+        "--out-dir",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c8-r04",
+        "--port",
+        "8000",
+        "--max-concurrency",
+        "8",
+        "--max-tokens",
+        "256",
+        "--nonce",
+        "h3r-20261203_154014-c8-r04",
+        "--per-file-nonce",
+        "--force"
+      ],
+      "wall_s": 20.1458,
+      "subprocess_wall_s": 20.6031,
+      "n_ok": 24,
+      "n_err": 0,
+      "total_completion_tokens": 3251,
+      "agg_tok_s": 161.3734,
+      "effective_concurrency": 6.547,
+      "real_overlap_peak": 8,
+      "inflight_token_peak": 9993,
+      "token_admission_waits": 65,
+      "total_prompt_tokens": 16764,
+      "total_est_tokens": 16295,
+      "token_estimate_ratio": 0.972,
+      "max_prompt_tokens": 1350,
+      "max_est_tokens": 1332,
+      "finish_reasons": {
+        "stop": 19,
+        "length": 5
+      },
+      "length_rate": 0.20833333333333334,
+      "mean_output_tokens": 135.45833333333334,
+      "engine_dead": false,
+      "stderr": "",
+      "output_dir": "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c8-r04"
+    },
+    {
+      "run_id": "h3r-20261203_154014-c1-r05",
+      "arm": "c1",
+      "concurrency": 1,
+      "warmup": false,
+      "ok": true,
+      "returncode": 0,
+      "cmd": [
+        "<PYTHON>",
+        "-m",
+        "tools.fanout",
+        "--glob",
+        "**/*",
+        "--instruction",
+        "Summarize what this file does in 3-4 sentences, then list its public functions.",
+        "--root",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\inputs",
+        "--out-dir",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c1-r05",
+        "--port",
+        "8000",
+        "--max-concurrency",
+        "1",
+        "--max-tokens",
+        "256",
+        "--nonce",
+        "h3r-20261203_154014-c1-r05",
+        "--per-file-nonce",
+        "--force"
+      ],
+      "wall_s": 94.3896,
+      "subprocess_wall_s": 94.8557,
+      "n_ok": 24,
+      "n_err": 0,
+      "total_completion_tokens": 3423,
+      "agg_tok_s": 36.2646,
+      "effective_concurrency": 0.9989,
+      "real_overlap_peak": 1,
+      "inflight_token_peak": 9992,
+      "token_admission_waits": 66,
+      "total_prompt_tokens": 16764,
+      "total_est_tokens": 16295,
+      "token_estimate_ratio": 0.972,
+      "max_prompt_tokens": 1350,
+      "max_est_tokens": 1332,
+      "finish_reasons": {
+        "stop": 18,
+        "length": 6
+      },
+      "length_rate": 0.25,
+      "mean_output_tokens": 142.625,
+      "engine_dead": false,
+      "stderr": "",
+      "output_dir": "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c1-r05"
+    },
+    {
+      "run_id": "h3r-20261203_154014-c8-r05",
+      "arm": "c8",
+      "concurrency": 8,
+      "warmup": false,
+      "ok": true,
+      "returncode": 0,
+      "cmd": [
+        "<PYTHON>",
+        "-m",
+        "tools.fanout",
+        "--glob",
+        "**/*",
+        "--instruction",
+        "Summarize what this file does in 3-4 sentences, then list its public functions.",
+        "--root",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\inputs",
+        "--out-dir",
+        "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c8-r05",
+        "--port",
+        "8000",
+        "--max-concurrency",
+        "8",
+        "--max-tokens",
+        "256",
+        "--nonce",
+        "h3r-20261203_154014-c8-r05",
+        "--per-file-nonce",
+        "--force"
+      ],
+      "wall_s": 18.8283,
+      "subprocess_wall_s": 19.297,
+      "n_ok": 24,
+      "n_err": 0,
+      "total_completion_tokens": 2971,
+      "agg_tok_s": 157.7944,
+      "effective_concurrency": 6.2046,
+      "real_overlap_peak": 8,
+      "inflight_token_peak": 9989,
+      "token_admission_waits": 71,
+      "total_prompt_tokens": 16764,
+      "total_est_tokens": 16295,
+      "token_estimate_ratio": 0.972,
+      "max_prompt_tokens": 1350,
+      "max_est_tokens": 1332,
+      "finish_reasons": {
+        "stop": 20,
+        "length": 4
+      },
+      "length_rate": 0.16666666666666666,
+      "mean_output_tokens": 123.79166666666667,
+      "engine_dead": false,
+      "stderr": "",
+      "output_dir": "<TEMP>\\h3_rerun_20261203_154014_s3wl0u5x\\outputs\\h3r-20261203_154014-c8-r05"
+    }
+  ],
+  "summary": {
+    "verdict": "PASS",
+    "inconclusive": false,
+    "c1_completed": 5,
+    "c8_completed": 5,
+    "retries_used": {
+      "c1": 0,
+      "c8": 0
+    },
+    "prerunchk_seq_c1_median_tok_s": 36.017,
+    "heartbeat": {
+      "n_samples": 665,
+      "max_gap_s": 1.039,
+      "errors": 0,
+      "gaps_over_3x_interval": 0
+    },
+    "validity": {
+      "c8_overlap_ge_6_all": true,
+      "c8_overlap_peaks": [
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "c1_eff_conc_in_0_9_to_1_1_all": true,
+      "c1_eff_concs": [
+        0.999,
+        0.9991,
+        0.999,
+        0.9989,
+        0.9989
+      ],
+      "max_est_tokens_le_1500": true,
+      "max_est_tokens": 1332,
+      "max_prompt_tokens_le_8000": true,
+      "max_prompt_tokens": 1350,
+      "input_hashes_unchanged": true,
+      "at_least_5_per_arm": true
+    },
+    "c1_agg_tok_s_runs": [
+      35.3682,
+      35.0447,
+      35.3612,
+      35.4255,
+      36.2646
+    ],
+    "c8_agg_tok_s_runs": [
+      160.9465,
+      160.995,
+      160.5122,
+      161.3734,
+      157.7944
+    ],
+    "c1_wall_s_runs": [
+      90.0528,
+      91.1407,
+      91.3148,
+      94.4518,
+      94.3896
+    ],
+    "c8_wall_s_runs": [
+      19.9942,
+      20.1124,
+      19.8178,
+      20.1458,
+      18.8283
+    ],
+    "c1_median_agg_tok_s": 35.3682,
+    "c8_median_agg_tok_s": 160.9465,
+    "ratio_c8_c1": 4.550599125768345,
+    "mann_whitney_u": 25.0,
+    "one_sided_exact_p": 0.003968253968253968,
+    "passes_bar": true,
+    "c1_mean_length_rate": 0.225,
+    "c8_mean_length_rate": 0.19166666666666668,
+    "c1_mean_output_tokens": 136.475,
+    "c8_mean_output_tokens": 132.15833333333333
+  }
+}
