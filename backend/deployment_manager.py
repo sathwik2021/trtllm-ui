@@ -575,6 +575,13 @@ def get_status(deployment_id: str) -> dict[str, Any]:
     return record
 
 
+def get_record_fast(deployment_id: str) -> dict[str, Any] | None:
+    """In-memory lookup only. No docker, no HTTP. Safe to call on the event loop."""
+    with _lock:
+        record = _deployments.get(deployment_id)
+        return dict(record) if record else None
+
+
 def list_deployments() -> list[dict[str, Any]]:
     with _lock:
         ids = list(_deployments)

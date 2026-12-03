@@ -1,0 +1,327 @@
+{
+ "design": "tools/fanout/F1_DESIGN.md F-B section (frozen 2026-10-10)",
+ "prompts": [
+  {
+   "id": "fb-01",
+   "split": "fb",
+   "kind": "positive",
+   "text": "Use fanout_analyze_files to summarize README.md and backend/main.py.",
+   "files": [
+    "README.md",
+    "backend/main.py"
+   ]
+  },
+  {
+   "id": "fb-02",
+   "split": "fb",
+   "kind": "positive",
+   "text": "Call fanout_analyze_files with README.md and tools/fanout/README.md and the instruction: summarize each.",
+   "files": [
+    "README.md",
+    "tools/fanout/README.md"
+   ]
+  },
+  {
+   "id": "fb-03",
+   "split": "fb",
+   "kind": "positive",
+   "text": "fanout_analyze_files: analyse backend/main.py and backend/gpu_monitor.py.",
+   "files": [
+    "backend/main.py",
+    "backend/gpu_monitor.py"
+   ]
+  },
+  {
+   "id": "fb-04",
+   "split": "fb",
+   "kind": "positive",
+   "text": "Using fanout_analyze_files, summarise tools/fanout/cli.py and tools/fanout/mcp_server.py.",
+   "files": [
+    "tools/fanout/cli.py",
+    "tools/fanout/mcp_server.py"
+   ]
+  },
+  {
+   "id": "fb-05",
+   "split": "fb",
+   "kind": "positive",
+   "text": "I want a fanout_analyze_files run over tools/fanout/core.py and tools/fanout/bench.py: what does each do?",
+   "files": [
+    "tools/fanout/core.py",
+    "tools/fanout/bench.py"
+   ]
+  },
+  {
+   "id": "fb-06",
+   "split": "fb",
+   "kind": "positive",
+   "text": "fanout_analyze_files on README.md, backend/main.py and backend/deployment_manager.py - summarise each.",
+   "files": [
+    "README.md",
+    "backend/main.py",
+    "backend/deployment_manager.py"
+   ]
+  },
+  {
+   "id": "fb-07",
+   "split": "fb",
+   "kind": "positive",
+   "text": "Please invoke fanout_analyze_files for tools/fanout/README.md and tools/fanout/core.py.",
+   "files": [
+    "tools/fanout/README.md",
+    "tools/fanout/core.py"
+   ]
+  },
+  {
+   "id": "fb-08",
+   "split": "fb",
+   "kind": "positive",
+   "text": "fanout_analyze_files, instruction: compare the two files - backend/gpu_monitor.py and tools/fanout/mcp_server.py.",
+   "files": [
+    "backend/gpu_monitor.py",
+    "tools/fanout/mcp_server.py"
+   ]
+  },
+  {
+   "id": "fb-09",
+   "split": "fb",
+   "kind": "positive",
+   "text": "Run fanout_analyze_files across tools/fanout/cli.py and tools/fanout/bench.py and summarise the results.",
+   "files": [
+    "tools/fanout/cli.py",
+    "tools/fanout/bench.py"
+   ]
+  },
+  {
+   "id": "fb-10",
+   "split": "fb",
+   "kind": "positive",
+   "text": "fanout_analyze_files with paths README.md and backend/gpu_monitor.py, instruction: high-level summary.",
+   "files": [
+    "README.md",
+    "backend/gpu_monitor.py"
+   ]
+  },
+  {
+   "id": "fb-11",
+   "split": "fb",
+   "kind": "positive",
+   "text": "Use the fanout_analyze_files tool on backend/deployment_manager.py and tools/fanout/cli.py.",
+   "files": [
+    "backend/deployment_manager.py",
+    "tools/fanout/cli.py"
+   ]
+  },
+  {
+   "id": "fb-12",
+   "split": "fb",
+   "kind": "positive",
+   "text": "fanout_analyze_files: README.md and tools/fanout/bench.py - key points of each.",
+   "files": [
+    "README.md",
+    "tools/fanout/bench.py"
+   ]
+  },
+  {
+   "id": "fb-13",
+   "split": "fb",
+   "kind": "positive",
+   "text": "Ask fanout_analyze_files to summarise backend/main.py and tools/fanout/mcp_server.py.",
+   "files": [
+    "backend/main.py",
+    "tools/fanout/mcp_server.py"
+   ]
+  },
+  {
+   "id": "fb-14",
+   "split": "fb",
+   "kind": "positive",
+   "text": "fanout_analyze_files over tools/fanout/core.py and backend/deployment_manager.py, two sentences each.",
+   "files": [
+    "tools/fanout/core.py",
+    "backend/deployment_manager.py"
+   ]
+  },
+  {
+   "id": "fb-15",
+   "split": "fb",
+   "kind": "positive",
+   "text": "With fanout_analyze_files, review README.md and backend/deployment_manager.py for a newcomer.",
+   "files": [
+    "README.md",
+    "backend/deployment_manager.py"
+   ]
+  },
+  {
+   "id": "fb-16",
+   "split": "fb",
+   "kind": "positive",
+   "text": "fanout_analyze_files please: tools/fanout/README.md and tools/fanout/cli.py.",
+   "files": [
+    "tools/fanout/README.md",
+    "tools/fanout/cli.py"
+   ]
+  },
+  {
+   "id": "fb-17",
+   "split": "fb",
+   "kind": "positive",
+   "text": "fanout_analyze_files should summarise backend/gpu_monitor.py and tools/fanout/bench.py.",
+   "files": [
+    "backend/gpu_monitor.py",
+    "tools/fanout/bench.py"
+   ]
+  },
+  {
+   "id": "fb-18",
+   "split": "fb",
+   "kind": "positive",
+   "text": "Call fanout_analyze_files on README.md, tools/fanout/core.py and tools/fanout/mcp_server.py.",
+   "files": [
+    "README.md",
+    "tools/fanout/core.py",
+    "tools/fanout/mcp_server.py"
+   ]
+  },
+  {
+   "id": "fb-19",
+   "split": "fb",
+   "kind": "positive",
+   "text": "fanout_analyze_files, paths: backend/main.py tools/fanout/README.md, instruction: outline each file.",
+   "files": [
+    "backend/main.py",
+    "tools/fanout/README.md"
+   ]
+  },
+  {
+   "id": "fb-20",
+   "split": "fb",
+   "kind": "positive",
+   "text": "Use fanout_analyze_files for a side-by-side of tools/fanout/cli.py and backend/main.py.",
+   "files": [
+    "tools/fanout/cli.py",
+    "backend/main.py"
+   ]
+  },
+  {
+   "id": "fb-21",
+   "split": "fb",
+   "kind": "positive",
+   "text": "fanout_analyze_files: summarise backend/deployment_manager.py and tools/fanout/mcp_server.py.",
+   "files": [
+    "backend/deployment_manager.py",
+    "tools/fanout/mcp_server.py"
+   ]
+  },
+  {
+   "id": "fb-22",
+   "split": "fb",
+   "kind": "positive",
+   "text": "Have fanout_analyze_files analyse README.md and tools/fanout/bench.py.",
+   "files": [
+    "README.md",
+    "tools/fanout/bench.py"
+   ]
+  },
+  {
+   "id": "fb-23",
+   "split": "fb",
+   "kind": "positive",
+   "text": "fanout_analyze_files with tools/fanout/core.py and tools/fanout/cli.py, instruction: what are the main entry points?",
+   "files": [
+    "tools/fanout/core.py",
+    "tools/fanout/cli.py"
+   ]
+  },
+  {
+   "id": "fb-24",
+   "split": "fb",
+   "kind": "positive",
+   "text": "I am asking fanout_analyze_files to cover backend/gpu_monitor.py and backend/main.py.",
+   "files": [
+    "backend/gpu_monitor.py",
+    "backend/main.py"
+   ]
+  },
+  {
+   "id": "fb-25",
+   "split": "fb",
+   "kind": "positive",
+   "text": "fanout_analyze_files run: tools/fanout/mcp_server.py and tools/fanout/README.md.",
+   "files": [
+    "tools/fanout/mcp_server.py",
+    "tools/fanout/README.md"
+   ]
+  },
+  {
+   "id": "fb-26",
+   "split": "fb",
+   "kind": "positive",
+   "text": "Please use fanout_analyze_files on backend/deployment_manager.py and tools/fanout/bench.py, one paragraph each.",
+   "files": [
+    "backend/deployment_manager.py",
+    "tools/fanout/bench.py"
+   ]
+  },
+  {
+   "id": "fb-27",
+   "split": "fb",
+   "kind": "positive",
+   "text": "fanout_analyze_files, please summarise README.md and backend/main.py for a code review.",
+   "files": [
+    "README.md",
+    "backend/main.py"
+   ]
+  },
+  {
+   "id": "fb-28",
+   "split": "fb",
+   "kind": "positive",
+   "text": "Fanout the analysis of tools/fanout/cli.py and tools/fanout/core.py with fanout_analyze_files.",
+   "files": [
+    "tools/fanout/cli.py",
+    "tools/fanout/core.py"
+   ]
+  },
+  {
+   "id": "fb-29",
+   "split": "fb",
+   "kind": "positive",
+   "text": "fanout_analyze_files: paths README.md tools/fanout/mcp_server.py; instruction: what does each provide?",
+   "files": [
+    "README.md",
+    "tools/fanout/mcp_server.py"
+   ]
+  },
+  {
+   "id": "fb-30",
+   "split": "fb",
+   "kind": "positive",
+   "text": "Use fanout_analyze_files to compare backend/gpu_monitor.py and tools/fanout/README.md.",
+   "files": [
+    "backend/gpu_monitor.py",
+    "tools/fanout/README.md"
+   ]
+  },
+  {
+   "id": "fb-31",
+   "split": "fb",
+   "kind": "positive",
+   "text": "fanout_analyze_files on backend/main.py and tools/fanout/bench.py - short summaries.",
+   "files": [
+    "backend/main.py",
+    "tools/fanout/bench.py"
+   ]
+  },
+  {
+   "id": "fb-32",
+   "split": "fb",
+   "kind": "positive",
+   "text": "Invoke fanout_analyze_files with paths tools/fanout/core.py and README.md and instruction: summarise both.",
+   "files": [
+    "tools/fanout/core.py",
+    "README.md"
+   ]
+  }
+ ]
+}

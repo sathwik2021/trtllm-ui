@@ -20,6 +20,13 @@ capability_manifest_*.json
 # TRT-LLM lab: captured prompts/responses and local server config — never commit
 lab/lab_data/
 
+# Fan-out tool: per-call log (file paths + instructions) and optional local venv
+tools/fanout/runs.jsonl
+tools/fanout/.venv/
+
+# Continue capture (F0): holds the full request incl. open file paths - never commit
+tests/results/continue_capture.jsonl
+
 # IDE/editor
 .vscode/
 .idea/

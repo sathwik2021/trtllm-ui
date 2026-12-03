@@ -164,7 +164,7 @@ def api_gpu():
 async def api_gpu_stream():
     async def events():
         while True:
-            yield f"data: {json.dumps(gpu_monitor.poll())}\n\n"
+            yield f"data: {json.dumps(await asyncio.to_thread(gpu_monitor.poll))}\n\n"
             await asyncio.sleep(2)
     return StreamingResponse(events(), media_type="text/event-stream")
 
@@ -251,10 +251,12 @@ async def proxy_request(deployment_id: str, path: str, request: Request):
     at the container's own port) -- it's not automatic for existing
     connections.
     """
-    try:
-        record = deployment_manager.get_status(deployment_id)
-    except KeyError:
-        raise HTTPException(404, f"deployment not found: {deployment_id}")
+    record = deployment_manager.get_record_fast(deployment_id)
+    if record is None or not record.get("port"):
+        try:
+            record = await asyncio.to_thread(deployment_manager.get_status, deployment_id)
+        except KeyError:
+            raise HTTPException(404, f"deployment not found: {deployment_id}")
 
     port = record.get("port")
     if not port:

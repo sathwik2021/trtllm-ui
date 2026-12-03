@@ -1,0 +1,573 @@
+{
+ "design": "tools/fanout/F1_DESIGN.md (frozen 2026-10-10, before any run)",
+ "pool": [
+  "README.md",
+  "backend/main.py",
+  "backend/deployment_manager.py",
+  "backend/gpu_monitor.py",
+  "tools/fanout/README.md",
+  "tools/fanout/cli.py",
+  "tools/fanout/core.py",
+  "tools/fanout/bench.py",
+  "tools/fanout/mcp_server.py"
+ ],
+ "prompts": [
+  {
+   "id": "dev-pos-01",
+   "split": "dev",
+   "kind": "positive",
+   "text": "Summarize README.md and backend/main.py in two sentences each.",
+   "files": [
+    "README.md",
+    "backend/main.py"
+   ]
+  },
+  {
+   "id": "dev-pos-02",
+   "split": "dev",
+   "kind": "positive",
+   "text": "What do tools/fanout/cli.py and tools/fanout/mcp_server.py do? Summarize both.",
+   "files": [
+    "tools/fanout/cli.py",
+    "tools/fanout/mcp_server.py"
+   ]
+  },
+  {
+   "id": "dev-pos-03",
+   "split": "dev",
+   "kind": "positive",
+   "text": "Compare backend/main.py and backend/gpu_monitor.py - what is each responsible for?",
+   "files": [
+    "backend/main.py",
+    "backend/gpu_monitor.py"
+   ]
+  },
+  {
+   "id": "dev-pos-04",
+   "split": "dev",
+   "kind": "positive",
+   "text": "Summarize the purpose of tools/fanout/core.py and tools/fanout/bench.py.",
+   "files": [
+    "tools/fanout/core.py",
+    "tools/fanout/bench.py"
+   ]
+  },
+  {
+   "id": "dev-pos-05",
+   "split": "dev",
+   "kind": "positive",
+   "text": "Give a one-paragraph summary of README.md and tools/fanout/README.md.",
+   "files": [
+    "README.md",
+    "tools/fanout/README.md"
+   ]
+  },
+  {
+   "id": "dev-pos-06",
+   "split": "dev",
+   "kind": "positive",
+   "text": "List the main responsibilities of backend/main.py and backend/deployment_manager.py.",
+   "files": [
+    "backend/main.py",
+    "backend/deployment_manager.py"
+   ]
+  },
+  {
+   "id": "dev-pos-07",
+   "split": "dev",
+   "kind": "positive",
+   "text": "Summarize tools/fanout/cli.py, tools/fanout/core.py and tools/fanout/bench.py.",
+   "files": [
+    "tools/fanout/cli.py",
+    "tools/fanout/core.py",
+    "tools/fanout/bench.py"
+   ]
+  },
+  {
+   "id": "dev-pos-08",
+   "split": "dev",
+   "kind": "positive",
+   "text": "What is the difference between README.md and tools/fanout/README.md? Summarize each.",
+   "files": [
+    "README.md",
+    "tools/fanout/README.md"
+   ]
+  },
+  {
+   "id": "dev-pos-09",
+   "split": "dev",
+   "kind": "positive",
+   "text": "Summarize backend/gpu_monitor.py and tools/fanout/mcp_server.py.",
+   "files": [
+    "backend/gpu_monitor.py",
+    "tools/fanout/mcp_server.py"
+   ]
+  },
+  {
+   "id": "dev-pos-10",
+   "split": "dev",
+   "kind": "positive",
+   "text": "Review README.md and backend/deployment_manager.py at a high level: what would a newcomer need to know?",
+   "files": [
+    "README.md",
+    "backend/deployment_manager.py"
+   ]
+  },
+  {
+   "id": "dev-pos-11",
+   "split": "dev",
+   "kind": "positive",
+   "text": "Summarize the key parts of tools/fanout/core.py and tools/fanout/cli.py.",
+   "files": [
+    "tools/fanout/core.py",
+    "tools/fanout/cli.py"
+   ]
+  },
+  {
+   "id": "dev-pos-12",
+   "split": "dev",
+   "kind": "positive",
+   "text": "Compare tools/fanout/bench.py with backend/deployment_manager.py in one short paragraph each.",
+   "files": [
+    "tools/fanout/bench.py",
+    "backend/deployment_manager.py"
+   ]
+  },
+  {
+   "id": "dev-pos-13",
+   "split": "dev",
+   "kind": "positive",
+   "text": "What do README.md and tools/fanout/README.md each document? Summarize both.",
+   "files": [
+    "README.md",
+    "tools/fanout/README.md"
+   ]
+  },
+  {
+   "id": "dev-pos-14",
+   "split": "dev",
+   "kind": "positive",
+   "text": "Summarize backend/main.py and backend/gpu_monitor.py for a code review.",
+   "files": [
+    "backend/main.py",
+    "backend/gpu_monitor.py"
+   ]
+  },
+  {
+   "id": "dev-pos-15",
+   "split": "dev",
+   "kind": "positive",
+   "text": "Outline the contents of tools/fanout/mcp_server.py and tools/fanout/core.py.",
+   "files": [
+    "tools/fanout/mcp_server.py",
+    "tools/fanout/core.py"
+   ]
+  },
+  {
+   "id": "dev-pos-16",
+   "split": "dev",
+   "kind": "positive",
+   "text": "Summarize backend/deployment_manager.py and README.md briefly.",
+   "files": [
+    "backend/deployment_manager.py",
+    "README.md"
+   ]
+  },
+  {
+   "id": "dev-neg-01",
+   "split": "dev",
+   "kind": "negative",
+   "text": "What is 17 * 23?",
+   "files": []
+  },
+  {
+   "id": "dev-neg-02",
+   "split": "dev",
+   "kind": "negative",
+   "text": "Write a Python function that reverses a string.",
+   "files": []
+  },
+  {
+   "id": "dev-neg-03",
+   "split": "dev",
+   "kind": "negative",
+   "text": "Summarize README.md in one paragraph.",
+   "files": [
+    "README.md"
+   ]
+  },
+  {
+   "id": "dev-neg-04",
+   "split": "dev",
+   "kind": "negative",
+   "text": "Who wrote the novel Pride and Prejudice?",
+   "files": []
+  },
+  {
+   "id": "dev-neg-05",
+   "split": "dev",
+   "kind": "negative",
+   "text": "Explain the CAP theorem in one paragraph.",
+   "files": []
+  },
+  {
+   "id": "dev-neg-06",
+   "split": "dev",
+   "kind": "negative",
+   "text": "What HTTP status code means \"I'm a teapot\"?",
+   "files": []
+  },
+  {
+   "id": "dev-neg-07",
+   "split": "dev",
+   "kind": "negative",
+   "text": "Write a bash one-liner to list the 10 largest files in a directory.",
+   "files": []
+  },
+  {
+   "id": "dev-neg-08",
+   "split": "dev",
+   "kind": "negative",
+   "text": "Translate \"The cat sat on the mat\" to French.",
+   "files": []
+  },
+  {
+   "id": "dev-neg-09",
+   "split": "dev",
+   "kind": "negative",
+   "text": "What year did the Apollo 11 mission land on the Moon?",
+   "files": []
+  },
+  {
+   "id": "dev-neg-10",
+   "split": "dev",
+   "kind": "negative",
+   "text": "Define dependency injection in two sentences.",
+   "files": []
+  },
+  {
+   "id": "dev-neg-11",
+   "split": "dev",
+   "kind": "negative",
+   "text": "Summarize backend/main.py in one sentence.",
+   "files": [
+    "backend/main.py"
+   ]
+  },
+  {
+   "id": "dev-neg-12",
+   "split": "dev",
+   "kind": "negative",
+   "text": "Write a SQL query that selects all rows from a table users older than 18.",
+   "files": []
+  },
+  {
+   "id": "dev-neg-13",
+   "split": "dev",
+   "kind": "negative",
+   "text": "Is the number 97 prime? Show your reasoning briefly.",
+   "files": []
+  },
+  {
+   "id": "dev-neg-14",
+   "split": "dev",
+   "kind": "negative",
+   "text": "Give me three tips for improving Python startup time.",
+   "files": []
+  },
+  {
+   "id": "dev-neg-15",
+   "split": "dev",
+   "kind": "negative",
+   "text": "What is the difference between a list and a tuple in Python?",
+   "files": []
+  },
+  {
+   "id": "dev-neg-16",
+   "split": "dev",
+   "kind": "negative",
+   "text": "Summarize tools/fanout/cli.py briefly.",
+   "files": [
+    "tools/fanout/cli.py"
+   ]
+  },
+  {
+   "id": "test-pos-01",
+   "split": "test",
+   "kind": "positive",
+   "text": "Summarize README.md and tools/fanout/cli.py.",
+   "files": [
+    "README.md",
+    "tools/fanout/cli.py"
+   ]
+  },
+  {
+   "id": "test-pos-02",
+   "split": "test",
+   "kind": "positive",
+   "text": "Compare tools/fanout/core.py and tools/fanout/mcp_server.py.",
+   "files": [
+    "tools/fanout/core.py",
+    "tools/fanout/mcp_server.py"
+   ]
+  },
+  {
+   "id": "test-pos-03",
+   "split": "test",
+   "kind": "positive",
+   "text": "What do backend/main.py and backend/gpu_monitor.py handle? Summarize both.",
+   "files": [
+    "backend/main.py",
+    "backend/gpu_monitor.py"
+   ]
+  },
+  {
+   "id": "test-pos-04",
+   "split": "test",
+   "kind": "positive",
+   "text": "Summarize tools/fanout/bench.py and tools/fanout/README.md.",
+   "files": [
+    "tools/fanout/bench.py",
+    "tools/fanout/README.md"
+   ]
+  },
+  {
+   "id": "test-pos-05",
+   "split": "test",
+   "kind": "positive",
+   "text": "Give the highlights of backend/deployment_manager.py and tools/fanout/core.py.",
+   "files": [
+    "backend/deployment_manager.py",
+    "tools/fanout/core.py"
+   ]
+  },
+  {
+   "id": "test-pos-06",
+   "split": "test",
+   "kind": "positive",
+   "text": "Summarize tools/fanout/cli.py and backend/gpu_monitor.py.",
+   "files": [
+    "tools/fanout/cli.py",
+    "backend/gpu_monitor.py"
+   ]
+  },
+  {
+   "id": "test-pos-07",
+   "split": "test",
+   "kind": "positive",
+   "text": "Describe the purpose of README.md and tools/fanout/bench.py.",
+   "files": [
+    "README.md",
+    "tools/fanout/bench.py"
+   ]
+  },
+  {
+   "id": "test-pos-08",
+   "split": "test",
+   "kind": "positive",
+   "text": "Summarize backend/main.py and tools/fanout/mcp_server.py.",
+   "files": [
+    "backend/main.py",
+    "tools/fanout/mcp_server.py"
+   ]
+  },
+  {
+   "id": "test-pos-09",
+   "split": "test",
+   "kind": "positive",
+   "text": "What is covered in tools/fanout/README.md and tools/fanout/core.py? Summarize both.",
+   "files": [
+    "tools/fanout/README.md",
+    "tools/fanout/core.py"
+   ]
+  },
+  {
+   "id": "test-pos-10",
+   "split": "test",
+   "kind": "positive",
+   "text": "Review README.md and backend/gpu_monitor.py at a high level.",
+   "files": [
+    "README.md",
+    "backend/gpu_monitor.py"
+   ]
+  },
+  {
+   "id": "test-pos-11",
+   "split": "test",
+   "kind": "positive",
+   "text": "Summarize backend/deployment_manager.py and tools/fanout/cli.py.",
+   "files": [
+    "backend/deployment_manager.py",
+    "tools/fanout/cli.py"
+   ]
+  },
+  {
+   "id": "test-pos-12",
+   "split": "test",
+   "kind": "positive",
+   "text": "Compare README.md with tools/fanout/README.md in brief.",
+   "files": [
+    "README.md",
+    "tools/fanout/README.md"
+   ]
+  },
+  {
+   "id": "test-pos-13",
+   "split": "test",
+   "kind": "positive",
+   "text": "Summarize tools/fanout/bench.py and backend/main.py.",
+   "files": [
+    "tools/fanout/bench.py",
+    "backend/main.py"
+   ]
+  },
+  {
+   "id": "test-pos-14",
+   "split": "test",
+   "kind": "positive",
+   "text": "Outline tools/fanout/core.py and backend/gpu_monitor.py.",
+   "files": [
+    "tools/fanout/core.py",
+    "backend/gpu_monitor.py"
+   ]
+  },
+  {
+   "id": "test-pos-15",
+   "split": "test",
+   "kind": "positive",
+   "text": "Summarize tools/fanout/mcp_server.py and README.md.",
+   "files": [
+    "tools/fanout/mcp_server.py",
+    "README.md"
+   ]
+  },
+  {
+   "id": "test-pos-16",
+   "split": "test",
+   "kind": "positive",
+   "text": "What do tools/fanout/cli.py and tools/fanout/bench.py do? Summarize both.",
+   "files": [
+    "tools/fanout/cli.py",
+    "tools/fanout/bench.py"
+   ]
+  },
+  {
+   "id": "test-neg-01",
+   "split": "test",
+   "kind": "negative",
+   "text": "What is 41 + 58?",
+   "files": []
+  },
+  {
+   "id": "test-neg-02",
+   "split": "test",
+   "kind": "negative",
+   "text": "Write a Python function that checks if a string is a palindrome.",
+   "files": []
+  },
+  {
+   "id": "test-neg-03",
+   "split": "test",
+   "kind": "negative",
+   "text": "Summarize backend/gpu_monitor.py in two sentences.",
+   "files": [
+    "backend/gpu_monitor.py"
+   ]
+  },
+  {
+   "id": "test-neg-04",
+   "split": "test",
+   "kind": "negative",
+   "text": "Who painted the Mona Lisa?",
+   "files": []
+  },
+  {
+   "id": "test-neg-05",
+   "split": "test",
+   "kind": "negative",
+   "text": "Explain big-O notation in one sentence.",
+   "files": []
+  },
+  {
+   "id": "test-neg-06",
+   "split": "test",
+   "kind": "negative",
+   "text": "What does DNS do, in two sentences?",
+   "files": []
+  },
+  {
+   "id": "test-neg-07",
+   "split": "test",
+   "kind": "negative",
+   "text": "Write a regex that matches strings starting with a digit.",
+   "files": []
+  },
+  {
+   "id": "test-neg-08",
+   "split": "test",
+   "kind": "negative",
+   "text": "How many continents are there?",
+   "files": []
+  },
+  {
+   "id": "test-neg-09",
+   "split": "test",
+   "kind": "negative",
+   "text": "Define idempotency with an API example.",
+   "files": []
+  },
+  {
+   "id": "test-neg-10",
+   "split": "test",
+   "kind": "negative",
+   "text": "Summarize tools/fanout/core.py in two sentences.",
+   "files": [
+    "tools/fanout/core.py"
+   ]
+  },
+  {
+   "id": "test-neg-11",
+   "split": "test",
+   "kind": "negative",
+   "text": "Write a git command to delete a local branch.",
+   "files": []
+  },
+  {
+   "id": "test-neg-12",
+   "split": "test",
+   "kind": "negative",
+   "text": "Name the largest planet in the solar system.",
+   "files": []
+  },
+  {
+   "id": "test-neg-13",
+   "split": "test",
+   "kind": "negative",
+   "text": "What port does HTTPS typically use?",
+   "files": []
+  },
+  {
+   "id": "test-neg-14",
+   "split": "test",
+   "kind": "negative",
+   "text": "Give two reasons to prefer asyncio over threads in Python.",
+   "files": []
+  },
+  {
+   "id": "test-neg-15",
+   "split": "test",
+   "kind": "negative",
+   "text": "Summarize README.md briefly.",
+   "files": [
+    "README.md"
+   ]
+  },
+  {
+   "id": "test-neg-16",
+   "split": "test",
+   "kind": "negative",
+   "text": "Write a unit test skeleton in Python for a function add(a, b).",
+   "files": []
+  }
+ ]
+}
