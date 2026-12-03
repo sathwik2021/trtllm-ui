@@ -158,9 +158,10 @@ pytest cases), request-tracker & proxy non-blocking (`14` cases), and
 
 ## Concurrent Multi-File Fan-out (`tools/fanout/`) & Measured Limits
 
-`tools/fanout/` dispatches one `/v1/chat/completions` request per file
-concurrently over `asyncio` + `httpx` (`python -m tools.fanout`,
-Continue `@fanout` HTTP provider, and MCP stdio tool). See
+Batch of 24 small independent files, direct to the engine, 8-way: **~4.55×
+aggregate throughput**, **~4.6× wall time** (`n=5`). Large files are
+cap-limited to **~1.7×** (`1.67×` in the pre-incident 8-file bench under
+the cap). Continue cannot dispatch parallel requests by itself. See
 [`tools/fanout/README.md`](tools/fanout/README.md) and
 [`tools/fanout/G_DESIGN.md`](tools/fanout/G_DESIGN.md) for full details.
 
@@ -168,10 +169,14 @@ Continue `@fanout` HTTP provider, and MCP stdio tool). See
   24 frozen small files (SHA-256 verified pre/post every run, `max_tokens=256`,
   per-file nonces, 1 discarded warmup per arm + `n=5` alternating pairs):
   - `c=1`: median **`35.37 tok/s`** (wall `90.05–94.45s`, `effective_concurrency` `0.9989–0.9991`, `length` rate `22.5%`, mean output `136.5` tokens; pre-run sequential `c=1` median `36.02 tok/s`).
-  - `c=8`: median **`160.95 tok/s`** (wall `18.83–20.15s`, real sweep-line overlap peak `8` on 5/5 runs, `length` rate `19.2%`, mean output `132.2` tokens).
-  - **Ratio `c8 / c1 = 4.55×`** (Mann-Whitney `U = 25.0`, one-sided exact `p = 0.00397`, **PASS**). Note: the `~35–36 tok/s` `c=1` baseline is lower than earlier `~48 tok/s` single-stream readings, which inflates the relative ratio.
+  - `c=8`: median **`160.95 tok/s`** (wall `18.83–20.15s`, real sweep-line overlap peak `8` on 5/5 runs, `effective_concurrency` `6.20–6.55`, `length` rate `19.2%`, mean output `132.2` tokens).
+  - **Ratio `c8 / c1 = 4.55×`** (Mann-Whitney `U = 25.0`, one-sided exact `p = 0.00397`, **PASS**). The `~35–36 tok/s` `c=1` baseline reflects **shorter outputs** (`~136` tokens avg vs 256-token tests, making prefill a larger share of `agg_tok_s`), consistent with the pre-run `c=1` check. About **1 in 5 summaries** (`19–22%`) hit `max_tokens=256` and arrive cut off (`[cut off at max_tokens]`).
   - **Heartbeat (`1s GET /v1/models`)**: `665` samples, `max_gap_s = 1.039s`, `0` errors.
 - **In-flight token cap (real tokens)**: `_TokenGate` (`DEFAULT_MAX_INFLIGHT_TOKENS = 10000` gate-weighted) keeps real in-flight prompt tokens in the **~8.4k safe region**; **engine death occurs above ~22.7k real tokens**, with `8.4k–22.7k` untested (`estimate_prompt_tokens` calibrated at `3.85` chars/token + `28` template tokens × `1.2` safety factor; 24-file dry ratio `1.0035`).
-- **Host stalls & throughput drift**: Back-to-back runs show `50%+` swings and occasional host stalls; runners use a 1s `/v1/models` heartbeat to separate host freezes from slow inference.
+- **Host stalls & throughput swings**: Back-to-back runs show `50%+` swings and occasional host stalls; runners use a 1s `/v1/models` heartbeat to separate host freezes from slow inference.
 - **Unreliable tool selection at 1.5B**: Continue Agent trials (`F1_DESIGN.md`, `G_DESIGN.md`) showed `Qwen2.5-1.5B-Instruct` does not reliably select MCP `analyze_files` over `read_file`; use deterministic CLI `--glob` or explicit `@fanout`.
 - **Batch-writer incident (`2026-10-20`) & fix**: Earlier `cli.run_batch` overwrote 24 input files in place (`runs.jsonl` `1245–1307`, invalidating earlier `h3_bench_202610*.json` runs). Fixed with `<relpath>.fanout.md` outputs, `<!-- fanout-output -->` ownership markers, external temp scratch `--out-dir` default, root/input-collision refusal, guarded `--force`, and SHA-256 regression tests (`TestBatchWriterSafety`).
+- **Untested**:
+  - Summary quality beyond spot checks.
+  - Whether Continue's provider fetch times out on slow batches (`slow60` smoke never finished).
+  - End-to-end `@fanout` speed in the IDE (`G-C` never ran beyond an `n=3` confounded pilot).

@@ -22,6 +22,8 @@
 
 ## Measured H3 Benchmark (`tests/results/h3_rerun_20261203_154014.json`)
 
+Batch of 24 small independent files, direct to the engine, 8-way: **~4.55× aggregate throughput**, **~4.6× wall time** (`n=5`). Large files are cap-limited to **~1.7×** (`1.67×` in the pre-incident 8-file bench under the cap, `tests/results/bench_fanout_v3_8files.json`). Continue cannot dispatch parallel requests by itself.
+
 Measured on `Qwen2.5-1.5B-Instruct` (`nvcr.io/nvidia/tensorrt-llm/release:1.3.0rc22`, RTX 3050 Laptop 6 GB) across the frozen 24-file set (`list_sha256=8aab3c6c40d65eab68a3a3930227eb4862f94925f47dc31643574de1763d3a05`, max real prompt `1,350` tokens, read-only scratch copies, SHA-256 verified pre/post every run, 1 discarded warmup per arm + `n=5` alternating pairs, `max_tokens=256`, per-file nonces):
 
 | Arm | Median `agg_tok_s` | Per-run `agg_tok_s` | Wall time (s) | Overlap / Eff. conc. | `length` rate | Mean output tokens |
@@ -30,15 +32,20 @@ Measured on `Qwen2.5-1.5B-Instruct` (`nvcr.io/nvidia/tensorrt-llm/release:1.3.0r
 | `c=8` | **160.95 tok/s** | `160.95, 161.00, 160.51, 161.37, 157.79` | `18.83–20.15s` | overlap `8` on 5/5, eff `6.20–6.55` | `19.2%` | `132.2` |
 
 - **Primary result**: `c8 / c1` median `agg_tok_s` ratio = **`4.55×`** (`U = 25.0`, one-sided exact `p = 0.00397`, **PASS** vs `>= 3.0` and `p <= 0.05`).
-- **Pre-run sequential `c=1` check**: median **`36.02 tok/s`**. Note that this `~35–36 tok/s` `c=1` baseline is lower than earlier `~48 tok/s` single-stream readings on this machine, which inflates the relative `c8 / c1` ratio.
+- **Why `c=1` is `~35 tok/s` (shorter outputs)**: Outputs averaged `~136` tokens here, so prefill is a bigger share of `agg_tok_s` than in 256-token tests (`~48 tok/s`); this matches the pre-run sequential `c=1` check (**`36.02 tok/s`**).
+- **Truncation**: About **1 in 5 summaries** (`19–22%` `finish_reason=length` rate) hit `max_tokens=256` and arrive cut off (marked `[cut off at max_tokens]`).
 - **Heartbeat (`1s GET /v1/models`)**: `665` samples, `max_gap_s = 1.039s`, `0` errors, `0` gaps `> 3s`.
 
-## Known Limits & Incident Record
+## Known Limits, Untested Areas & Incident Record
 
 - **Engine-death hazard**: Safe up to `~8.4k` real in-flight prompt tokens; engine death occurs above `~22.7k` real tokens; `8.4k–22.7k` is untested.
-- **Unexplained host stalls & run-to-run drift**: Identical configs show `50%+` run-to-run throughput swings and occasional host stalls; `bench.py` and `run_h3_bench.py` run a 1s `/v1/models` heartbeat to separate host freezes from slow inference.
+- **Unexplained host stalls & throughput swings**: Identical configs show `50%+` run-to-run throughput swings and occasional host stalls; `bench.py` and `run_h3_bench.py` run a 1s `/v1/models` heartbeat to separate host freezes from slow inference.
 - **Unreliable model-driven tool selection at 1.5B**: In Continue Agent studies (`F1_DESIGN.md`, `G_DESIGN.md`), `Qwen2.5-1.5B-Instruct` did not reliably pick `analyze_files` over native `read_file`, and `@fanout` was slower than native `read_file` on 3 small files (`11.9s` vs `5.8s`). Deterministic CLI `--glob` and explicit `@fanout` batches are the reliable paths.
 - **Batch-writer overwrite incident (`2026-10-20`) & fix**: Earlier unhardened `cli.run_batch` wrote combined output directly over the 24 repo input files (`runs.jsonl` entries `1245–1307`, invalidating prior `h3_bench_202610*.json` runs). Fixed by writing `<relpath>.fanout.md` with a `<!-- fanout-output -->` marker, defaulting `--out-dir` outside the source tree, refusing root or input collisions, restricting `--force` to marker/manifest-owned files, and verifying input SHA-256 invariance in `TestBatchWriterSafety` (`tools/fanout/test_fanout.py`).
+- **Untested**:
+  - Summary quality beyond spot checks.
+  - Whether Continue's provider fetch times out on slow batches (`slow60` smoke never finished).
+  - End-to-end `@fanout` speed in the IDE (`G-C` never ran beyond an `n=3` confounded pilot).
 
 ## Quick usage
 
