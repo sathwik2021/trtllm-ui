@@ -29,6 +29,7 @@ if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 from tools.fanout import capture_server
+from tools.fanout import cli
 from tools.fanout import http_server
 from tools.fanout import core
 from tools.fanout import bench
@@ -1617,6 +1618,143 @@ class TestHttpProvider(FanoutTestCase):
         self.assertEqual(status2, 200)
         self.assertIn("no usable paths", item2["description"])
         self.assertEqual(engine.count, prior)
+
+
+class TestBatchWriterSafety(FanoutTestCase):
+    """Regression tests ensuring batch output can never overwrite any input."""
+
+    @staticmethod
+    def _sha256_map(root: Path, rels: list[str]) -> dict[str, str]:
+        import hashlib
+
+        return {
+            rel: hashlib.sha256((root / rel).read_bytes()).hexdigest()
+            for rel in rels
+        }
+
+    def test_50_out_dir_equal_to_input_folder_preserves_input_hashes(self):
+        engine = self.server()
+        self.write("sub/a.txt", "alpha input")
+        self.write("sub/b.txt", "beta input")
+        inputs = ["sub/a.txt", "sub/b.txt"]
+        before = self._sha256_map(self.root, inputs)
+
+        rc = cli.main([
+            "--glob", "sub/*.txt",
+            "--instruction", "Summarize.",
+            "--root", str(self.root),
+            "--out-dir", str(self.root / "sub"),
+            "--base-url", engine.base_url,
+            "--retries", "0",
+        ])
+        self.assertEqual(rc, 0)
+        self.assertEqual(self._sha256_map(self.root, inputs), before)
+        self.assertTrue((self.root / "sub" / "sub" / "a.txt.fanout.md").is_file())
+        self.assertTrue((self.root / "sub" / "sub" / "b.txt.fanout.md").is_file())
+
+    def test_51_out_dir_at_root_refused_and_preserves_input_hashes(self):
+        engine = self.server()
+        self.write("a.txt", "root input a")
+        self.write("b.txt", "root input b")
+        inputs = ["a.txt", "b.txt"]
+        before = self._sha256_map(self.root, inputs)
+
+        rc = cli.main([
+            "--glob", "*.txt",
+            "--instruction", "Summarize.",
+            "--root", str(self.root),
+            "--out-dir", str(self.root),
+            "--base-url", engine.base_url,
+            "--retries", "0",
+        ])
+        self.assertEqual(rc, 2)
+        self.assertEqual(engine.count, 0)
+        self.assertEqual(self._sha256_map(self.root, inputs), before)
+        self.assertFalse((self.root / "a.txt.fanout.md").exists())
+        self.assertFalse((self.root / "manifest.json").exists())
+
+    def test_52_glob_matching_out_dir_skips_outputs_and_preserves_hashes(self):
+        engine = self.server()
+        self.write("src.txt", "real source")
+        out_dir = self.root / "out"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        # Seed pre-existing fanout output + manifest inside out_dir under root
+        prior_out = out_dir / "src.txt.fanout.md"
+        prior_out.write_text(cli.FANOUT_OUTPUT_MARKER + "\nold", encoding="utf-8")
+        (out_dir / "manifest.json").write_text(
+            json.dumps([{"path": "src.txt", "output_file": str(prior_out)}]),
+            encoding="utf-8",
+        )
+        before = self._sha256_map(self.root, ["src.txt"])
+
+        rc = cli.main([
+            "--glob", "**/*",
+            "--instruction", "Summarize.",
+            "--root", str(self.root),
+            "--out-dir", str(out_dir),
+            "--force",
+            "--base-url", engine.base_url,
+            "--retries", "0",
+        ])
+        self.assertEqual(rc, 0)
+        self.assertEqual(engine.count, 1)  # only src.txt, never out/*
+        self.assertEqual(self._sha256_map(self.root, ["src.txt"]), before)
+
+    def test_53_force_refuses_arbitrary_file_but_allows_fanout_owned_and_default_scratch(self):
+        engine = self.server()
+        self.write("doc.txt", "real doc")
+        out_dir = self.root / "out"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        arbitrary = out_dir / "doc.txt.fanout.md"
+        arbitrary.write_text("user precious notes", encoding="utf-8")
+        before = self._sha256_map(self.root, ["doc.txt", "out/doc.txt.fanout.md"])
+
+        rc = cli.main([
+            "--glob", "doc.txt",
+            "--instruction", "Summarize.",
+            "--root", str(self.root),
+            "--out-dir", str(out_dir),
+            "--force",
+            "--base-url", engine.base_url,
+            "--retries", "0",
+        ])
+        self.assertEqual(rc, 2)
+        self.assertEqual(engine.count, 0)
+        self.assertEqual(
+            self._sha256_map(self.root, ["doc.txt", "out/doc.txt.fanout.md"]),
+            before,
+        )
+
+        # --force IS allowed on a file carrying the tool's marker header
+        owned = out_dir / "owned.fanout.md"
+        self.write("owned_src.txt", "owned source")
+        owned_target = out_dir / "owned_src.txt.fanout.md"
+        owned_target.write_text(cli.FANOUT_OUTPUT_MARKER + "\nold summary", encoding="utf-8")
+        owned_src_before = self._sha256_map(self.root, ["owned_src.txt"])
+        rc_owned = cli.main([
+            "--glob", "owned_src.txt",
+            "--instruction", "Summarize.",
+            "--root", str(self.root),
+            "--out-dir", str(out_dir),
+            "--force",
+            "--base-url", engine.base_url,
+            "--retries", "0",
+        ])
+        self.assertEqual(rc_owned, 0)
+        self.assertEqual(engine.count, 1)
+        self.assertEqual(self._sha256_map(self.root, ["owned_src.txt"]), owned_src_before)
+        self.assertNotIn("old summary", owned_target.read_text(encoding="utf-8"))
+
+        # Default --out-dir (omitted) writes outside source tree and keeps inputs intact
+        rc2 = cli.main([
+            "--glob", "doc.txt",
+            "--instruction", "Summarize.",
+            "--root", str(self.root),
+            "--base-url", engine.base_url,
+            "--retries", "0",
+        ])
+        self.assertEqual(rc2, 0)
+        self.assertEqual(self._sha256_map(self.root, ["doc.txt"]), {"doc.txt": before["doc.txt"]})
 
 
 if __name__ == "__main__":  # pragma: no cover

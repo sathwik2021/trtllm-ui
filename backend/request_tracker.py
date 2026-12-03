@@ -24,14 +24,21 @@ from typing import Any
 
 _lock = threading.Lock()
 _stats: dict[str, dict[str, Any]] = {}
+_peak_total_active: int = 0
 
 
 def start_request(client_ip: str) -> None:
+    global _peak_total_active
     with _lock:
-        entry = _stats.setdefault(client_ip, {"total": 0, "active": 0, "last_seen": None})
+        entry = _stats.setdefault(
+            client_ip, {"total": 0, "active": 0, "peak_active": 0, "last_seen": None}
+        )
         entry["total"] += 1
         entry["active"] += 1
+        entry["peak_active"] = max(entry["peak_active"], entry["active"])
         entry["last_seen"] = time.time()
+        total_active = sum(v["active"] for v in _stats.values())
+        _peak_total_active = max(_peak_total_active, total_active)
 
 
 def end_request(client_ip: str) -> None:
@@ -51,16 +58,24 @@ def snapshot() -> dict[str, Any]:
                 "ip": ip,
                 "total_requests": v["total"],
                 "active_requests": v["active"],
+                "peak_active": v["peak_active"],
                 "last_seen": v["last_seen"],
             }
             for ip, v in _stats.items()
         ]
         total_active = sum(v["active"] for v in _stats.values())
+        peak_total_active = _peak_total_active
     clients.sort(key=lambda c: c["last_seen"] or 0, reverse=True)
-    return {"clients": clients, "total_active": total_active}
+    return {
+        "clients": clients,
+        "total_active": total_active,
+        "peak_total_active": peak_total_active,
+    }
 
 
 def reset() -> None:
     """Testing/ops convenience -- clears all tracked state."""
+    global _peak_total_active
     with _lock:
         _stats.clear()
+        _peak_total_active = 0

@@ -10,10 +10,19 @@ import asyncio
 import json
 import os
 import sys
+import tempfile
 import uuid
 from pathlib import Path
 
 from . import core
+
+FANOUT_OUTPUT_MARKER = "<!-- fanout-output -->"
+OUTPUT_SUFFIX = ".fanout.md"
+
+
+def default_out_dir() -> Path:
+    """Return a fresh scratch directory outside any workspace tree."""
+    return Path(tempfile.gettempdir()) / f"fanout_batch_{uuid.uuid4().hex[:8]}"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -27,7 +36,11 @@ def build_parser() -> argparse.ArgumentParser:
     group.add_argument("--glob", "-g", help="glob pattern to match files (root-relative)")
     parser.add_argument("--instruction", "-i", required=True, help="the shared prompt")
     parser.add_argument("--root", default=None, help="workspace root (default: cwd)")
-    parser.add_argument("--out-dir", default=None, help="output directory for batch mode (required with --glob)")
+    parser.add_argument(
+        "--out-dir",
+        default=None,
+        help="output directory for batch mode (default: scratch folder outside source tree)",
+    )
     parser.add_argument("--force", action="store_true", help="overwrite existing output files in batch mode")
     parser.add_argument("--base-url", default=None, help="OpenAI-compatible base URL")
     parser.add_argument("--via-proxy", default=None, metavar="ID", help="route through the UI proxy")
@@ -85,15 +98,64 @@ def resolve_model(args: argparse.Namespace) -> str:
     return args.model or os.environ.get("FANOUT_MODEL") or core.DEFAULT_MODEL
 
 
-def expand_glob(root: Path, glob_pattern: str) -> list[Path]:
-    """Expand a glob pattern to matching file paths, relative to root."""
-    root = root.resolve()
-    # Use rglob for recursive globbing
-    matched = list(root.rglob(glob_pattern))
-    # Filter to files only (not directories)
-    matched = [p for p in matched if p.is_file()]
-    # Make paths relative to root
-    return [p.relative_to(root) for p in matched]
+def expand_glob(
+    root: Path, glob_pattern: str, exclude_dir: Path | None = None
+) -> list[Path]:
+    """Expand a glob pattern to matching file paths, relative to root.
+
+    Skips files carrying the tool's own output suffix (`.fanout.md`),
+    `manifest.json`, and any path recorded as an `output_file` in
+    `exclude_dir/manifest.json` so a glob matching an output directory
+    never feeds generated outputs back as inputs while still allowing
+    an output directory that shares an input folder.
+    """
+    root_resolved = root.resolve()
+    manifest_outputs = (
+        _manifest_output_paths(exclude_dir.resolve() / "manifest.json")
+        if exclude_dir is not None
+        else set()
+    )
+    matched = [p for p in root_resolved.rglob(glob_pattern) if p.is_file()]
+    out: list[Path] = []
+    for p in matched:
+        rp = p.resolve()
+        if rp in manifest_outputs:
+            continue
+        if p.name.endswith(OUTPUT_SUFFIX) or p.name == "manifest.json":
+            continue
+        out.append(p.relative_to(root_resolved))
+    return sorted(out)
+
+
+def _manifest_output_paths(manifest_path: Path) -> set[Path]:
+    """Return resolved output_file paths recorded in a previous manifest.json."""
+    if not manifest_path.is_file():
+        return set()
+    try:
+        entries = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except Exception:
+        return set()
+    if not isinstance(entries, list):
+        return set()
+    paths: set[Path] = set()
+    for entry in entries:
+        if isinstance(entry, dict) and entry.get("output_file"):
+            try:
+                paths.add(Path(entry["output_file"]).resolve())
+            except Exception:
+                pass
+    return paths
+
+
+def _is_fanout_owned(out_file: Path, manifest_outputs: set[Path]) -> bool:
+    """True only if out_file carries our marker header or came from a prior manifest."""
+    if out_file.resolve() in manifest_outputs:
+        return True
+    try:
+        head = out_file.read_text(encoding="utf-8", errors="replace")[:256]
+    except Exception:
+        return False
+    return head.startswith(FANOUT_OUTPUT_MARKER)
 
 
 def validate_batch_paths(paths: list[Path], root: Path) -> list[str]:
@@ -111,29 +173,49 @@ async def run_batch(
     paths: list[Path],
     instruction: str,
     root: Path,
-    out_dir: Path,
+    out_dir: Path | None,
     force: bool,
     args: argparse.Namespace,
 ) -> dict:
     """Run batch processing across `paths` and write per-file results to out_dir."""
     root_resolved = root.resolve()
-    out_dir_resolved = out_dir.resolve()
+    out_dir_resolved = (out_dir if out_dir is not None else default_out_dir()).resolve()
 
-    # Ensure out_dir is a subdirectory strictly inside root (never root itself)
-    try:
-        rel_out = out_dir_resolved.relative_to(root_resolved)
-    except ValueError:
-        print("ERROR: --out-dir must be under workspace root", file=sys.stderr)
-        return {"results": [], "meta": {"rejected": True, "error": "--out-dir must be under workspace root"}}
-    if rel_out == Path("."):
-        print("ERROR: --out-dir must be a subdirectory under workspace root, not the root itself", file=sys.stderr)
-        return {"results": [], "meta": {"rejected": True, "error": "--out-dir must not equal workspace root"}}
+    if out_dir_resolved == root_resolved:
+        msg = "--out-dir must not equal workspace root"
+        print("ERROR: %s" % msg, file=sys.stderr)
+        return {"results": [], "meta": {"rejected": True, "error": msg}}
+
+    target_paths = [str(p) for p in (paths or getattr(args, "paths", []))]
+    input_resolved: set[Path] = set()
+    for rel in target_paths:
+        resolved, err = core.resolve_path(rel, root_resolved)
+        if resolved is not None:
+            input_resolved.add(resolved)
+
+    manifest_path = out_dir_resolved / "manifest.json"
+    manifest_outputs = _manifest_output_paths(manifest_path)
+
+    planned_outputs: list[tuple[str, Path]] = []
+    for path_rel in target_paths:
+        out_file = (out_dir_resolved / (str(path_rel) + OUTPUT_SUFFIX)).resolve()
+        if out_file in input_resolved:
+            msg = "refusing to overwrite input file: %s" % out_file
+            print("ERROR: %s" % msg, file=sys.stderr)
+            return {"results": [], "meta": {"rejected": True, "error": msg}}
+        if out_file.exists() and force and not _is_fanout_owned(out_file, manifest_outputs):
+            msg = (
+                "refusing --force overwrite of non-fanout file: %s "
+                "(missing marker header and not in manifest)" % out_file
+            )
+            print("ERROR: %s" % msg, file=sys.stderr)
+            return {"results": [], "meta": {"rejected": True, "error": msg}}
+        planned_outputs.append((path_rel, out_file))
 
     out_dir_resolved.mkdir(parents=True, exist_ok=True)
 
     base_url = resolve_base_url(args)
     model = resolve_model(args)
-    target_paths = [str(p) for p in (paths or getattr(args, "paths", []))]
     nonce = str(uuid.uuid4())[:8]
 
     bundle = await core.fan_out(
@@ -156,8 +238,7 @@ async def run_batch(
     results = bundle["results"]
     manifest = []
 
-    for i, path_rel in enumerate(target_paths):
-        out_file = out_dir_resolved / path_rel
+    for i, (path_rel, out_file) in enumerate(planned_outputs):
         out_file.parent.mkdir(parents=True, exist_ok=True)
 
         if out_file.exists() and not force:
@@ -174,11 +255,16 @@ async def run_batch(
 
         result = results[i] if i < len(results) else {}
         if meta.get("rejected") or meta.get("engine_dead"):
-            output_text = "ERROR: %s" % meta["error"]
+            output_text = "%s\nERROR: %s" % (FANOUT_OUTPUT_MARKER, meta["error"])
         elif result.get("status") == "error":
-            output_text = "ERROR: %s" % result.get("error", "unknown error")
+            output_text = "%s\nERROR: %s" % (
+                FANOUT_OUTPUT_MARKER,
+                result.get("error", "unknown error"),
+            )
         else:
-            output_text = "\n".join([core.header_for(result), result.get("text", "")])
+            output_text = "\n".join(
+                [FANOUT_OUTPUT_MARKER, core.header_for(result), result.get("text", "")]
+            )
 
         out_file.write_text(output_text, encoding="utf-8")
 
@@ -191,8 +277,9 @@ async def run_batch(
             "output_file": str(out_file),
         })
 
-    manifest_path = out_dir_resolved / "manifest.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    manifest_path.write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
 
     ok_count = sum(1 for m in manifest if m["status"] in ("ok", "truncated"))
     err_count = sum(1 for m in manifest if m["status"] == "error")
@@ -207,39 +294,35 @@ async def run_batch(
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
-    # Validate args
-    if args.glob and not args.out_dir:
-        print("ERROR: --out-dir is required with --glob", file=sys.stderr)
-        return 2
-
     root = args.root or os.getcwd()
 
     # If glob mode, expand and run batch
     if args.glob:
         root_path = Path(root).resolve()
-        paths = expand_glob(root_path, args.glob)
+        out_dir_path = (
+            Path(args.out_dir).resolve() if args.out_dir else default_out_dir()
+        )
+        if out_dir_path == root_path:
+            print("ERROR: --out-dir must not equal workspace root", file=sys.stderr)
+            return 2
+        paths = expand_glob(root_path, args.glob, exclude_dir=out_dir_path)
         if not paths:
             print("ERROR: no files matched by glob", file=sys.stderr)
             return 2
 
         # Validate paths
-        errors = validate_batch_paths(paths, root)
+        errors = validate_batch_paths(paths, root_path)
         if errors:
             for e in errors:
                 print("ERROR: %s" % e, file=sys.stderr)
-            return 2
-
-        # Check out-dir
-        if not args.out_dir:
-            print("ERROR: --out-dir required with --glob", file=sys.stderr)
             return 2
 
         # Run batch
         bundle = asyncio.run(run_batch(
             paths=paths,
             instruction=args.instruction,
-            root=Path(root),
-            out_dir=Path(args.out_dir),
+            root=root_path,
+            out_dir=out_dir_path,
             force=args.force,
             args=args,
         ))
