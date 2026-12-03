@@ -1757,5 +1757,55 @@ class TestBatchWriterSafety(FanoutTestCase):
         self.assertEqual(self._sha256_map(self.root, ["doc.txt"]), {"doc.txt": before["doc.txt"]})
 
 
+class TestTokenGateCalibration(FanoutTestCase):
+    """Gate estimation runs on serialized messages + template overhead."""
+
+    def test_54_estimate_within_15pct_for_small_and_large_real_inputs(self):
+        # Measured prompt lengths & real usage.prompt_tokens from live
+        # Qwen2.5-1.5B-Instruct (trtllm-serve 1.3.0rc22) and token_calibration.json.
+        samples = [
+            ("small_run_py", 410, 137),
+            ("small_requirements", 787, 216),
+            ("small_index_html", 1210, 341),
+            ("small_style_css", 1509, 489),
+            ("small_config_manager", 1587, 412),
+            ("medium_settings", 3596, 922),
+            ("large_README_calib", 7385, 1844),
+            ("large_PHASE5_calib", 7697, 1940),
+            ("large_benchmark_calib", 11344, 2738),
+            ("large_core_py", 14325, 3640),
+            ("large_deployment_mgr", 14330, 3482),
+        ]
+        for label, prompt_chars, actual_tokens in samples:
+            msg = [{"role": "user", "content": "x" * prompt_chars}]
+            est = core.estimate_prompt_tokens(msg)
+            ratio = est / actual_tokens
+            self.assertGreaterEqual(
+                ratio, 0.85, f"{label}: est={est} vs actual={actual_tokens} ({ratio:.3f})"
+            )
+            self.assertLessEqual(
+                ratio, 1.15, f"{label}: est={est} vs actual={actual_tokens} ({ratio:.3f})"
+            )
+            weight = math.ceil(est * core.TOKEN_SAFETY_FACTOR)
+            self.assertGreaterEqual(
+                weight, actual_tokens, f"{label}: gate weight {weight} < actual {actual_tokens}"
+            )
+
+    def test_55_runs_jsonl_logs_est_actual_gate_weight_and_per_path_times(self):
+        server = self.server(prompt_tokens=200)
+        self.write("a.txt", "hello world")
+        log = self.root / "runs.jsonl"
+        bundle = self.fan(server, ["a.txt"], runs_log=log)
+        res = bundle["results"][0]
+        self.assertIsNotNone(res["t_start"])
+        self.assertIsNotNone(res["t_end"])
+        self.assertGreaterEqual(res["t_end"], res["t_start"])
+        rec = json.loads(log.read_text(encoding="utf-8").splitlines()[-1])
+        tok_entry = rec["tokens"][0]
+        self.assertEqual(tok_entry["est"], res["est_tokens"])
+        self.assertEqual(tok_entry["actual"], 200)
+        self.assertEqual(tok_entry["gate_weight"], res["gate_weight"])
+
+
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

@@ -39,11 +39,22 @@ DEFAULT_MAX_INFLIGHT_TOKENS = 10000
 # only comparable while this holds).
 #
 # Gate calibration: measured against usage.prompt_tokens on this workspace's
-# own files (tests/results/token_calibration.json) - est/actual was 1.1728 at
-# 3.5, i.e. source code tokenizes denser than prose. The gate uses this figure
-# plus TOKEN_SAFETY_FACTOR so a dense tokenization cannot undercount.
-CALIBRATED_CHARS_PER_TOKEN = 4.10
+# files (small 72B Python/CSS/HTML through truncated 14k-char files).
+# Estimate runs on the serialized payload messages plus fixed chat-template
+# overhead (Qwen2.5 default system prompt + role markers), then padded by
+# TOKEN_SAFETY_FACTOR for admission control.
+CALIBRATED_CHARS_PER_TOKEN = 3.85
+CHAT_TEMPLATE_OVERHEAD_TOKENS = 28
 TOKEN_SAFETY_FACTOR = 1.2
+
+
+def estimate_prompt_tokens(messages: list[dict[str, Any]]) -> int:
+    """Estimate real server prompt_tokens from the full serialized messages."""
+    total_chars = sum(
+        len(str(m.get("role") or "")) + len(str(m.get("content") or ""))
+        for m in messages
+    )
+    return math.ceil(total_chars / CALIBRATED_CHARS_PER_TOKEN) + CHAT_TEMPLATE_OVERHEAD_TOKENS
 
 RUNS_LOG = Path(__file__).resolve().parent / "runs.jsonl"
 
@@ -193,13 +204,17 @@ async def _post(
 
 
 def _error_result(raw: str, error: str, latency: float = 0.0,
-                  est_tokens: int | None = None) -> dict:
+                  est_tokens: int | None = None,
+                  t_start: float | None = None,
+                  t_end: float | None = None) -> dict:
     return {
         "path": raw,
         "status": "error",
         "text": "",
         "error": error,
         "latency_s": round(latency, 4),
+        "t_start": t_start,
+        "t_end": t_end,
         "finish_reason": None,
         "truncated": False,
         "completion_tokens": None,
@@ -293,15 +308,14 @@ async def _one(
         "max_tokens": max_tokens,
         "stream": False,
     }
-    # estimate is taken on the prompt we actually send, using the calibrated
-    # chars-per-token figure, then padded by TOKEN_SAFETY_FACTOR so a denser
-    # tokenization than the calibration cannot undercount
-    est_tokens = math.ceil(len(prompt) / CALIBRATED_CHARS_PER_TOKEN)
+    est_tokens = estimate_prompt_tokens(payload["messages"])
     weight = math.ceil(est_tokens * TOKEN_SAFETY_FACTOR)
 
     if gate is not None:
         await gate.acquire(weight)
     latency = 0.0
+    req_t_start: float | None = None
+    req_t_end: float | None = None
     try:
         if state.get("dead"):
             return _error_result(raw, DEAD_ENGINE_ERROR, est_tokens=est_tokens)
@@ -310,10 +324,12 @@ async def _one(
             if state.get("dead"):
                 return _error_result(raw, DEAD_ENGINE_ERROR, est_tokens=est_tokens)
             started = time.perf_counter()
+            req_t_start = started
             response, request_error, engine_dead = await _post(
                 client, base_url.rstrip("/") + "/chat/completions", payload, retries
             )
-            latency = time.perf_counter() - started
+            req_t_end = time.perf_counter()
+            latency = req_t_end - started
             if engine_dead:
                 # flag raised while still holding the semaphore, so the next
                 # request to win it cannot slip a request past the abort
@@ -324,9 +340,9 @@ async def _one(
             await gate.release(weight)
 
     if engine_dead:
-        return _error_result(raw, DEAD_ENGINE_ERROR, latency, est_tokens)
+        return _error_result(raw, DEAD_ENGINE_ERROR, latency, est_tokens, req_t_start, req_t_end)
     if request_error:
-        return _error_result(raw, request_error, latency, est_tokens)
+        return _error_result(raw, request_error, latency, est_tokens, req_t_start, req_t_end)
 
     try:
         body_json = response.json()
@@ -339,7 +355,7 @@ async def _one(
     except Exception as exc:
         return _error_result(
             raw, "invalid response: %s: %s" % (type(exc).__name__, exc),
-            latency, est_tokens,
+            latency, est_tokens, req_t_start, req_t_end,
         )
 
     text = neutralize(content)
@@ -352,6 +368,8 @@ async def _one(
         "text": text,
         "error": "",
         "latency_s": round(latency, 4),
+        "t_start": req_t_start,
+        "t_end": req_t_end,
         "finish_reason": finish_reason,
         "truncated": truncated,
         "completion_tokens": (
@@ -377,6 +395,26 @@ def _append_run(record: dict, runs_log: Path) -> None:
             % (type(exc).__name__, exc),
             file=sys.stderr,
         )
+
+
+def _real_overlap_peak(results: list[dict]) -> int:
+    """Compute max simultaneous in-flight requests from per-path [t_start, t_end]."""
+    events: list[tuple[float, int]] = []
+    for r in results:
+        ts = r.get("t_start")
+        te = r.get("t_end")
+        if isinstance(ts, (int, float)) and isinstance(te, (int, float)) and te >= ts:
+            events.append((ts, 1))
+            events.append((te, -1))
+    # Process end events (-1) before start events (+1) at equal timestamps
+    events.sort(key=lambda item: (item[0], item[1]))
+    cur = 0
+    peak = 0
+    for _t, delta in events:
+        cur += delta
+        if cur > peak:
+            peak = cur
+    return peak
 
 
 def _build_meta(results: list[dict], wall: float, max_paths: int, rejected: bool,
@@ -431,6 +469,7 @@ def _build_meta(results: list[dict], wall: float, max_paths: int, rejected: bool
         "max_inflight_tokens": max_inflight_tokens,
         "inflight_token_peak": gate.peak if gate is not None else None,
         "token_admission_waits": gate.waits if gate is not None else None,
+        "real_overlap_peak": _real_overlap_peak(results),
     }
 
 
@@ -447,6 +486,7 @@ async def fan_out(
     max_paths: int = DEFAULT_MAX_PATHS,
     runs_log: Path | None = None,
     prompt_prefix: str = "",
+    per_file_nonce: bool = False,
     max_inflight_tokens: int | None = None,
     request_timeout: float = 120.0,
     no_keepalive: bool = False,
@@ -470,7 +510,7 @@ async def fan_out(
     path_list = [str(p) for p in paths]
     if runs_log is None:
         runs_log = Path(os.environ.get("FANOUT_LOG") or RUNS_LOG)
-    if prompt_prefix and not prompt_prefix.endswith("\n"):
+    if prompt_prefix and not prompt_prefix.endswith("\n") and not per_file_nonce:
         prompt_prefix += "\n"
     if max_inflight_tokens is None:
         max_inflight_tokens = int(
@@ -531,12 +571,16 @@ async def fan_out(
                     model=model,
                     max_tokens=max_tokens,
                     per_file_token_cap=per_file_token_cap,
-                    prompt_prefix=prompt_prefix,
+                    prompt_prefix=(
+                        f"{prompt_prefix.rstrip()}-{idx:02d}\n"
+                        if (per_file_nonce and prompt_prefix)
+                        else prompt_prefix
+                    ),
                     gate=gate,
                     state=state,
                     retries=retries,
                 )
-                for raw in path_list
+                for idx, raw in enumerate(path_list)
             )
         )
 
@@ -550,7 +594,8 @@ async def fan_out(
               # the gate's estimate and the server's count is visible over time
               "tokens": [
                   {"path": r["path"], "est": r.get("est_tokens"),
-                   "actual": r.get("prompt_tokens")}
+                   "actual": r.get("prompt_tokens"),
+                   "gate_weight": r.get("gate_weight")}
                   for r in results
               ]}
     _append_run(record, runs_log)

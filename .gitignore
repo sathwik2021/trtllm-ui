@@ -26,6 +26,7 @@ tools/fanout/.venv/
 
 # Continue capture (F0): holds the full request incl. open file paths - never commit
 tests/results/continue_capture.jsonl
+tests/results/h3_rerun_*_runs.jsonl
 
 # IDE/editor
 .vscode/

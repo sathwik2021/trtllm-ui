@@ -517,3 +517,61 @@ Next steps: document as known limitation; proceed to deterministic paths only.
 - Parallel sampling with verification (B): offline on F1 assets, same bar.
 - Qwen3 family (C): new project, new baseline, separate from this deliverable.
 - Structured output / schema-enforced generation: orthogonal to fan-out.
+
+---
+
+## H3 Invalidation Notice & Clean Rerun Pre-Registration (2026-12-03)
+
+### Invalidated earlier H3 files (kept on disk for audit)
+All prior H3 result files are **INVALID: inputs overwritten during runs, batch-path and latency-timer defects**:
+- `tests/results/h3_bench_20261012_140230.json`
+- `tests/results/h3_bench_20261014_161115.json`
+- `tests/results/h3_bench_20261020_162624.json`
+
+Evidence: `tools/fanout/runs.jsonl` entries `1245–1307` (inputs jumped from `820` prompt tokens in entry `1244` to `3,227–3,811` truncated prompt tokens in `1245–1307` after the unhardened batch writer overwrote the 24 source files in place with 33,264-byte summaries; `started` also sat outside `semaphore`, inflating `c=1` `effective_concurrency` to `~2.0`).
+
+### Frozen 24-file list for clean H3 rerun (`2026-12-03`, pre-run)
+- **List SHA-256** (`"\n".join(files)` UTF-8): `8aab3c6c40d65eab68a3a3930227eb4862f94925f47dc31643574de1763d3a05`
+- **Chunking**: None (`truncated=False` for all 24 files).
+- **Deviation 1 (byte guidance vs token rule)**: Largest file is `scripts/REBOOT_TEST_CHECKLIST.md` (`4,661` B), above the `~3.5 KB` byte guidance; **list satisfies the token rule, not the byte guidance** (`max est = 1,323 <= 1,500`, `max real prompt_tokens = 1,319`).
+- **Deviation 2 (calibration validation)**: Test 54 checks the same 11 samples used to set `CALIBRATED_CHARS_PER_TOKEN = 3.85` (partly circular). The independent validation is the 24-file dry count (`max_tokens=1`, `CALIBRATED_CHARS_PER_TOKEN=3.85`, `CHAT_TEMPLATE_OVERHEAD_TOKENS=28`): `total_est_tokens=16,049` vs `total_prompt_tokens=15,993` (`ratio=1.0035`), per-file `est/actual` **min `0.7433`** (`lab/test_lab_stats.py`, `915 / 1231`), **max `1.1888`** (`backend/model_manager.py`, `617 / 519`). On the 8 live calibration files, `gate_weight >= actual` holds on `8 / 8`.
+
+### Pre-registered rules for clean H3 rerun (`2026-12-03`, pre-run)
+- **Design**: `c=1` vs `c=8`, `n=5` scored runs per arm in alternating order (`c1, c8, ...`), preceded by 1 discarded warmup per arm; unique per-file nonce (`--nonce <run_id> --per-file-nonce`); `max_tokens=256`; frozen instruction; retries up to 2 per arm on failure; pre-run completion probe + 5 sequential `c=1` baseline requests (recorded, not gated); background 1s `GET /v1/models` heartbeat. On engine death or failed probe, stop without restarting.
+- **Primary metric**: `median agg_tok_s ratio c8/c1`.
+- **Pass bar**: `ratio >= 3.0` AND one-sided exact Mann-Whitney `p <= 0.05` (`U >= 21` at `n=5`).
+- **Validity checks (runner marks verdict `inconclusive` if ANY fails)**:
+  1. `c=8` runs: `real_overlap_peak >= 6` in every scored run (sweep-line over per-path `t_start`/`t_end`).
+  2. `c=1` runs: `effective_concurrency` between `0.9` and `1.1` in every scored run.
+  3. `max real prompt_tokens <= 8,000`.
+  4. Input SHA-256 hashes unchanged across all runs (scratch inputs read-only via `attrib +R`, checked pre/post every run).
+  5. At least 5 completed scored runs per arm.
+- **Reported ungated**: absolute `agg_tok_s` per arm, `finish_reason=length` rate, mean output tokens, per-run wall time, heartbeat `max_gap_s` & error count, and pre-run sequential `c=1` median tok/s.
+- **Decision rule**: If `c=8` reaches the `3.0` bar, report it; if not, report the measured number and ship anyway.
+
+| # | Path | Bytes | Est tokens | Real prompt tokens |
+|---|---|---:|---:|---:|
+| 1 | `.gitignore` | 597 | 266 | 269 |
+| 2 | `backend/config_manager.py` | 1285 | 450 | 420 |
+| 3 | `backend/gpu_monitor.py` | 1820 | 588 | 534 |
+| 4 | `backend/model_manager.py` | 1932 | 617 | 519 |
+| 5 | `backend/request_tracker.py` | 2901 | 870 | 755 |
+| 6 | `backend/settings.py` | 3300 | 971 | 930 |
+| 7 | `backend/storage_manager.py` | 1510 | 508 | 462 |
+| 8 | `backend/test_request_tracker.py` | 3513 | 1030 | 995 |
+| 9 | `backend/test_vram_estimator_phase2.py` | 3669 | 1072 | 1091 |
+| 10 | `backend/vram_estimator.py` | 4258 | 1222 | 1200 |
+| 11 | `frontend/index.html` | 917 | 352 | 349 |
+| 12 | `frontend/style.css` | 1215 | 430 | 497 |
+| 13 | `lab/README.md` | 3895 | 1124 | 1110 |
+| 14 | `lab/drive_tests.py` | 1995 | 632 | 758 |
+| 15 | `lab/run_lab.py` | 1529 | 510 | 510 |
+| 16 | `lab/test_lab_stats.py` | 3081 | 915 | 1231 |
+| 17 | `requirements.txt` | 495 | 242 | 224 |
+| 18 | `run.py` | 127 | 144 | 145 |
+| 19 | `scripts/REBOOT_TEST_CHECKLIST.md` | 4661 | 1323 | 1319 |
+| 20 | `scripts/uninstall-autostart.ps1` | 604 | 274 | 265 |
+| 21 | `tests/test_request_tracker_peak.py` | 2638 | 803 | 745 |
+| 22 | `tools/fanout/README.md` | 1796 | 578 | 595 |
+| 23 | `tools/fanout/__main__.py` | 48 | 128 | 117 |
+| 24 | `tools/fanout/mcp_server.py` | 3404 | 1000 | 953 |

@@ -58,6 +58,11 @@ def build_parser() -> argparse.ArgumentParser:
              "prefix matches an earlier request (cache buster)",
     )
     parser.add_argument(
+        "--per-file-nonce",
+        action="store_true",
+        help="append -<idx> to Run ID nonce for each file in a batch",
+    )
+    parser.add_argument(
         "--per-file-token-cap",
         type=int,
         default=core.DEFAULT_PER_FILE_TOKEN_CAP,
@@ -216,7 +221,8 @@ async def run_batch(
 
     base_url = resolve_base_url(args)
     model = resolve_model(args)
-    nonce = str(uuid.uuid4())[:8]
+    nonce = getattr(args, "nonce", None) or str(uuid.uuid4())[:8]
+    per_file_nonce = bool(getattr(args, "per_file_nonce", False))
 
     bundle = await core.fan_out(
         target_paths,
@@ -229,6 +235,7 @@ async def run_batch(
         max_paths=len(target_paths),
         per_file_token_cap=args.per_file_token_cap,
         prompt_prefix="Run ID: %s\n" % nonce,
+        per_file_nonce=per_file_nonce,
         max_inflight_tokens=args.max_inflight_tokens,
         no_keepalive=args.no_keepalive,
         retries=args.retries,
@@ -272,13 +279,22 @@ async def run_batch(
             "path": str(path_rel),
             "status": result.get("status", "error"),
             "latency_s": result.get("latency_s", 0),
+            "t_start": result.get("t_start"),
+            "t_end": result.get("t_end"),
             "finish_reason": result.get("finish_reason", ""),
             "completion_tokens": result.get("completion_tokens", 0),
+            "prompt_tokens": result.get("prompt_tokens"),
+            "est_tokens": result.get("est_tokens"),
+            "gate_weight": result.get("gate_weight"),
             "output_file": str(out_file),
         })
 
     manifest_path.write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    meta_path = out_dir_resolved / "meta.json"
+    meta_path.write_text(
+        json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8"
     )
 
     ok_count = sum(1 for m in manifest if m["status"] in ("ok", "truncated"))
