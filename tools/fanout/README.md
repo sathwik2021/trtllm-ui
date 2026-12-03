@@ -7,12 +7,38 @@
 - `core.py` — Async fan-out engine (`fan_out`) with:
   - Workspace path confinement (`resolve_path`) and secret deny-list (`DENY_COMPONENTS`, `DENY_PATTERNS`)
   - Prompt-injection framing and delimiter neutralization (`<untrusted_file_summaries>`, `BEGIN/END FILE` escaping)
-  - Concurrency cap (`asyncio.Semaphore(max_concurrency)`, default `8`) and in-flight token admission gate (`_TokenGate`, default `10000` estimated tokens)
+  - Concurrency cap (`asyncio.Semaphore(max_concurrency)`, default `8`) and in-flight token admission gate (`_TokenGate`)
   - Connection-level retry (`_post`) and dead-engine abort detection
-- `cli.py` / `__main__.py` — CLI (`python -m tools.fanout`) supporting explicit paths and `--glob` batch mode (outputs written with `.fanout.md` suffix to a scratch directory outside the source tree by default, never overwriting inputs)
+- `cli.py` / `__main__.py` — CLI (`python -m tools.fanout`) supporting explicit paths and `--glob` batch mode (outputs written with `.fanout.md` suffix and `<!-- fanout-output -->` marker to a scratch directory outside the source tree by default)
 - `http_server.py` — Loopback-only Continue `@fanout` HTTP context provider (default `127.0.0.1:18974`)
 - `mcp_server.py` — MCP stdio server exposing `analyze_files(paths, instruction)` (`FANOUT_ROOT` required)
 - `capture_server.py` — Loopback capture/tap proxy (`127.0.0.1:18973`) with optional `--log` and `--strip-fields` (e.g., `parallel_tool_calls`)
+
+## Token-Gate Cap (in Real Tokens)
+
+- **Admission cap (`DEFAULT_MAX_INFLIGHT_TOKENS = 10000` gate-weighted tokens)**: corresponds to **~8.4k real prompt tokens safe**, with **engine death observed above ~22.7k real tokens** (and the `8.4k–22.7k` band untested) on the RTX 3050 6 GB (`enable_chunked_prefill=False`).
+- **Estimator**: `estimate_prompt_tokens(messages)` computes from the serialized `messages` payload (`ceil(total_chars / 3.85) + 28` template/system tokens), then multiplies by `TOKEN_SAFETY_FACTOR = 1.2`.
+- **Independent 24-file dry-count validation**: `16,049` estimated vs `15,993` real prompt tokens (`ratio = 1.0035`; per-file `est/actual` min `0.7433`, max `1.1888`), with `gate_weight >= actual` on `8 / 8` calibration probe files (`run.py` through 14k-char truncated files).
+
+## Measured H3 Benchmark (`tests/results/h3_rerun_20261203_154014.json`)
+
+Measured on `Qwen2.5-1.5B-Instruct` (`nvcr.io/nvidia/tensorrt-llm/release:1.3.0rc22`, RTX 3050 Laptop 6 GB) across the frozen 24-file set (`list_sha256=8aab3c6c40d65eab68a3a3930227eb4862f94925f47dc31643574de1763d3a05`, max real prompt `1,350` tokens, read-only scratch copies, SHA-256 verified pre/post every run, 1 discarded warmup per arm + `n=5` alternating pairs, `max_tokens=256`, per-file nonces):
+
+| Arm | Median `agg_tok_s` | Per-run `agg_tok_s` | Wall time (s) | Overlap / Eff. conc. | `length` rate | Mean output tokens |
+|---|---:|---|---|---|---|---:|
+| `c=1` | **35.37 tok/s** | `35.37, 35.04, 35.36, 35.43, 36.26` | `90.05–94.45s` | overlap `1`, eff `0.9989–0.9991` | `22.5%` | `136.5` |
+| `c=8` | **160.95 tok/s** | `160.95, 161.00, 160.51, 161.37, 157.79` | `18.83–20.15s` | overlap `8` on 5/5, eff `6.20–6.55` | `19.2%` | `132.2` |
+
+- **Primary result**: `c8 / c1` median `agg_tok_s` ratio = **`4.55×`** (`U = 25.0`, one-sided exact `p = 0.00397`, **PASS** vs `>= 3.0` and `p <= 0.05`).
+- **Pre-run sequential `c=1` check**: median **`36.02 tok/s`**. Note that this `~35–36 tok/s` `c=1` baseline is lower than earlier `~48 tok/s` single-stream readings on this machine, which inflates the relative `c8 / c1` ratio.
+- **Heartbeat (`1s GET /v1/models`)**: `665` samples, `max_gap_s = 1.039s`, `0` errors, `0` gaps `> 3s`.
+
+## Known Limits & Incident Record
+
+- **Engine-death hazard**: Safe up to `~8.4k` real in-flight prompt tokens; engine death occurs above `~22.7k` real tokens; `8.4k–22.7k` is untested.
+- **Unexplained host stalls & run-to-run drift**: Identical configs show `50%+` run-to-run throughput swings and occasional host stalls; `bench.py` and `run_h3_bench.py` run a 1s `/v1/models` heartbeat to separate host freezes from slow inference.
+- **Unreliable model-driven tool selection at 1.5B**: In Continue Agent studies (`F1_DESIGN.md`, `G_DESIGN.md`), `Qwen2.5-1.5B-Instruct` did not reliably pick `analyze_files` over native `read_file`, and `@fanout` was slower than native `read_file` on 3 small files (`11.9s` vs `5.8s`). Deterministic CLI `--glob` and explicit `@fanout` batches are the reliable paths.
+- **Batch-writer overwrite incident (`2026-10-20`) & fix**: Earlier unhardened `cli.run_batch` wrote combined output directly over the 24 repo input files (`runs.jsonl` entries `1245–1307`, invalidating prior `h3_bench_202610*.json` runs). Fixed by writing `<relpath>.fanout.md` with a `<!-- fanout-output -->` marker, defaulting `--out-dir` outside the source tree, refusing root or input collisions, restricting `--force` to marker/manifest-owned files, and verifying input SHA-256 invariance in `TestBatchWriterSafety` (`tools/fanout/test_fanout.py`).
 
 ## Quick usage
 
@@ -20,9 +46,9 @@
 # Single-shot multi-file analysis
 python -m tools.fanout run.py backend/main.py -i "Summarize each file in 2 sentences."
 
-# Glob batch mode (writes .fanout.md files to a temp scratch folder by default)
+# Glob batch mode (writes .fanout.md files to a scratch folder outside the tree by default)
 python -m tools.fanout --glob "frontend/*" -i "Summarize this file." --root .
 
-# Run unit tests (mocked upstream, never touches live engine)
+# Run unit tests (55 tests, mocked upstream)
 python -m unittest tools.fanout.test_fanout -v
 ```
