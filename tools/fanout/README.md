@@ -42,10 +42,9 @@ Measured on `Qwen2.5-1.5B-Instruct` (`nvcr.io/nvidia/tensorrt-llm/release:1.3.0r
 - **Unexplained host stalls & throughput swings**: Identical configs show `50%+` run-to-run throughput swings and occasional host stalls; `bench.py` and `run_h3_bench.py` run a 1s `/v1/models` heartbeat to separate host freezes from slow inference.
 - **Unreliable model-driven tool selection at 1.5B**: In Continue Agent studies (`F1_DESIGN.md`, `G_DESIGN.md`), `Qwen2.5-1.5B-Instruct` did not reliably pick `analyze_files` over native `read_file`, and `@fanout` was slower than native `read_file` on 3 small files (`11.9s` vs `5.8s`). Deterministic CLI `--glob` and explicit `@fanout` batches are the reliable paths.
 - **Batch-writer overwrite incident (`2026-10-20`) & fix**: Earlier unhardened `cli.run_batch` wrote combined output directly over the 24 repo input files (`runs.jsonl` entries `1245–1307`, invalidating prior `h3_bench_202610*.json` runs). Fixed by writing `<relpath>.fanout.md` with a `<!-- fanout-output -->` marker, defaulting `--out-dir` outside the source tree, refusing root or input collisions, restricting `--force` to marker/manifest-owned files, and verifying input SHA-256 invariance in `TestBatchWriterSafety` (`tools/fanout/test_fanout.py`).
-- **Untested**:
+- **Untested / partial**:
   - Summary quality beyond spot checks.
-  - Whether Continue's provider fetch times out on slow batches (`slow60` smoke never finished).
-  - End-to-end `@fanout` speed in the IDE (`G-C` never ran beyond an `n=3` confounded pilot).
+  - Live VS Code IDE UI click-through for `@fanout` (`G-C` never ran beyond an `n=3` confounded pilot). Note on `slow60` provider timeout: inspecting Continue `2.0.0` (`HttpContextProvider` -> `fetchwithRequestOptions` -> `getAgentOptions`) shows a `7,200s` (2-hour) default `http.Agent` timeout with no shorter RPC/AbortSignal timeout, and a live `FANOUT_HTTP_DELAY_S=60` smoke test against `http_server` + `trtllm-serve` using that Node agent completed `200 OK` in `61.31s`.
 
 ## Quick usage
 

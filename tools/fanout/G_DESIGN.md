@@ -206,7 +206,9 @@ the 1.3 pass threshold** (native is faster; @fanout is 2x slower).
   provider log shows delay_s=0 for all @fanout pilot runs (g-pilot-f-01
   6.98s, g-pilot-f-02 7.16s, g-pilot-f-03 7.12s). The earlier 27.0 s
   figure came from a slow20-injected smoke, not the pilot.
-- Smoke gate (slow60, down, bad secret, 8 files) never finished.
+- **Smoke gate (`slow60`, `2026-12-03` follow-up)**:
+  - Inspected Continue VS Code extension `2.0.0` (`out/extension.js` + `gui/assets/index.js`): `HttpContextProvider.getContextItems` passes no `AbortSignal`; `fetchwithRequestOptions` -> `getAgentOptions` sets `TIMEOUT = 7200` seconds (`7,200,000 ms` = **2 hours**, overridable via global `requestOptions.timeout`) on the `http.Agent` passed to `node-fetch-patch`; neither `Core.getContextItems` nor the webview `request()` wrapper adds a shorter RPC timeout.
+  - Ran live `slow60` smoke against `tools.fanout.http_server` (`FANOUT_HTTP_DELAY_S=60`, port `18976`) + live `trtllm-serve` engine (`run.py`) using Node `http.Agent({ timeout: 7200000, keepAlive: true })`: returned **`200 OK` in `61.31s`** (`DESC: 1 file(s), 1.2865s`). Note: driven via Node matching Continue's agent/fetch path rather than clicking inside the VS Code GUI (`cn` CLI does not bundle `HttpContextProvider`).
 
 **Conclusion:** Pilot gives no reason to think @fanout wins on small
 files. Scored G-C not run. Hypothesis "fan-out speeds up multi-file

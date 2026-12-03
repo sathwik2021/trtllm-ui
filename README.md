@@ -176,7 +176,6 @@ the cap). Continue cannot dispatch parallel requests by itself. See
 - **Host stalls & throughput swings**: Back-to-back runs show `50%+` swings and occasional host stalls; runners use a 1s `/v1/models` heartbeat to separate host freezes from slow inference.
 - **Unreliable tool selection at 1.5B**: Continue Agent trials (`F1_DESIGN.md`, `G_DESIGN.md`) showed `Qwen2.5-1.5B-Instruct` does not reliably select MCP `analyze_files` over `read_file`; use deterministic CLI `--glob` or explicit `@fanout`.
 - **Batch-writer incident (`2026-10-20`) & fix**: Earlier `cli.run_batch` overwrote 24 input files in place (`runs.jsonl` `1245–1307`, invalidating earlier `h3_bench_202610*.json` runs). Fixed with `<relpath>.fanout.md` outputs, `<!-- fanout-output -->` ownership markers, external temp scratch `--out-dir` default, root/input-collision refusal, guarded `--force`, and SHA-256 regression tests (`TestBatchWriterSafety`).
-- **Untested**:
+- **Untested / partial**:
   - Summary quality beyond spot checks.
-  - Whether Continue's provider fetch times out on slow batches (`slow60` smoke never finished).
-  - End-to-end `@fanout` speed in the IDE (`G-C` never ran beyond an `n=3` confounded pilot).
+  - Live VS Code IDE UI click-through for `@fanout` (`G-C` never ran beyond an `n=3` confounded pilot). On `slow60` timeout: Continue `2.0.0` (`HttpContextProvider` -> `fetchwithRequestOptions` -> `getAgentOptions`) defaults to a `7,200s` (2-hour) `http.Agent` timeout with no shorter webview RPC timeout, and a live `FANOUT_HTTP_DELAY_S=60` smoke against `http_server` + `trtllm-serve` with that Node agent returned `200 OK` in `61.31s`.
