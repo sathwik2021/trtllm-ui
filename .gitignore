@@ -28,6 +28,10 @@ tools/fanout/.venv/
 tests/results/continue_capture.jsonl
 tests/results/h3_rerun_*_runs.jsonl
 
+# Keep historical logs/results locally on disk, ignore untracked artifacts
+tests/results/*
+!tests/results/h3_rerun_20261203_154014.json
+
 # IDE/editor
 .vscode/
 .idea/

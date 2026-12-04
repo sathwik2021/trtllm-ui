@@ -1806,6 +1806,25 @@ class TestTokenGateCalibration(FanoutTestCase):
         self.assertEqual(tok_entry["actual"], 200)
         self.assertEqual(tok_entry["gate_weight"], res["gate_weight"])
 
+    def test_56_batch_path_reaches_at_least_6_inflight(self):
+        engine = self.server(delay=0.25)
+        for idx in range(10):
+            self.write(f"f{idx:02d}.txt", f"small file content {idx}")
+        out_dir = self.root / "batch_out"
+        rc = cli.main([
+            "--glob", "f*.txt",
+            "--instruction", "Summarize.",
+            "--root", str(self.root),
+            "--out-dir", str(out_dir),
+            "--base-url", engine.base_url,
+            "--retries", "0",
+        ])
+        self.assertEqual(rc, 0)
+        self.assertEqual(engine.count, 10)
+        self.assertGreaterEqual(engine.max_inflight, 6)
+        meta = json.loads((out_dir / "meta.json").read_text(encoding="utf-8"))
+        self.assertGreaterEqual(meta["real_overlap_peak"], 6)
+
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()
