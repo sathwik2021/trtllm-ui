@@ -1,3 +1,5 @@
+> See [WRITEUP.md](WRITEUP.md) for the measured write-up of fan-out results, the overwrite incident, and limits.
+
 # TensorRT-LLM Local Control Panel
 
 A localhost-only web app for running and operating TensorRT-LLM on a
