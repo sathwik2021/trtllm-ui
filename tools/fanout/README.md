@@ -16,7 +16,7 @@
 
 ## Token-Gate Cap (in Real Tokens)
 
-- **Admission cap (`DEFAULT_MAX_INFLIGHT_TOKENS = 10000` gate-weighted tokens)**: corresponds to **~8.4k real prompt tokens safe**, with **engine death observed above ~22.7k real tokens** (and the `8.4k–22.7k` band untested) on the RTX 3050 6 GB (`enable_chunked_prefill=False`).
+- **Admission cap (`DEFAULT_MAX_INFLIGHT_TOKENS = 10000` gate-weighted tokens)**: corresponds to **~8.4k real prompt tokens safe**, with **engine death observed above ~22.7k real tokens** (and the `8.4k–22.7k` band untested; a later 26.2k synthetic probe passed, so ~22.7k is **not** a proven threshold and the cap is a conservative guess, not a proven protection) on the RTX 3050 6 GB (`enable_chunked_prefill=False`).
 - **Estimator**: `estimate_prompt_tokens(messages)` computes from the serialized `messages` payload (`ceil(total_chars / 3.85) + 28` template/system tokens), then multiplies by `TOKEN_SAFETY_FACTOR = 1.2`.
 - **Independent 24-file dry-count validation**: `16,049` estimated vs `15,993` real prompt tokens (`ratio = 1.0035`; per-file `est/actual` min `0.7433`, max `1.1888`), with `gate_weight >= actual` on `8 / 8` calibration probe files (`run.py` through 14k-char truncated files).
 
@@ -55,6 +55,6 @@ python -m tools.fanout run.py backend/main.py -i "Summarize each file in 2 sente
 # Glob batch mode (writes .fanout.md files to a scratch folder outside the tree by default)
 python -m tools.fanout --glob "frontend/*" -i "Summarize this file." --root .
 
-# Run unit tests (55 tests, mocked upstream)
+# Run unit tests (56 tests, mocked upstream; `test_49` uses a Windows-only path and fails on Linux)
 python -m unittest tools.fanout.test_fanout -v
 ```

@@ -4,7 +4,7 @@
 
 I run a local LLM (Qwen2.5-1.5B-Instruct) on an RTX 3050 6 GB laptop GPU using TensorRT-LLM, behind a control panel I built (FastAPI + Docker). The server handles hundreds of concurrent requests, but a single developer's VS Code assistant (Continue) sends one request at a time, so most of the GPU sits idle. I wanted one user to be able to use that idle capacity.
 
-Result: a command-line tool (`tools/fanout`) that sends up to 8 requests at once. On a batch of 24 small independent files it ran about **4.5x faster** in aggregate throughput (n=5 per arm, pre-registered). On large files it is limited to about **1.7x** by a safety cap. It does **not** make Continue's own chat or agent flow parallel.
+Result: a command-line tool (`tools/fanout`) that sends up to 8 requests at once. On a batch of 24 small independent files it ran about **4.5x faster** in aggregate throughput (n=5 per arm, pre-registered, one machine, one quiet afternoon). On large files it is limited to about **1.7x** by a safety cap. It is a **batch tool for bulk independent jobs from the terminal**. It is **not** a speedup for Continue chat or agent use, which sends one request at a time with this model; I stopped pursuing that path (not proven impossible, only not worth it with a 1.5B model on this GPU).
 
 ## Setup
 
@@ -58,8 +58,12 @@ On 8 large files (1,844 to 3,640 real prompt tokens each, mean ~2.87k; recorded 
 ## Limits and what I have not tested
 
 - The 4.5x applies to a batch of small independent prompts, sent directly to the engine, on one machine. It is not a general speed-up for Continue.
-- The local run log records 1 engine death (`engine_dead: true`), occurring with 8 large prompts in flight; both synthetic ladder probes had 0 deaths, with a separate ~26.2k-token probe surviving (records kept locally, not in this repo). Cause unknown, so the default token cap stays at the safe ~8.4k end.
+- The local run log records 1 engine death (`engine_dead: true`), occurring with 8 large prompts in flight; both synthetic ladder probes had 0 deaths, and a separate ~26.2k-token probe survived (records kept locally, not in this repo). Cause unknown (concurrency pattern, memory fragmentation or host/Docker instability are all candidates, none tested), so in-flight prompt tokens are not a demonstrated crash threshold. The default token cap stays at ~8.4k as a conservative guess that has not crashed, not a proven protection.
 - Not tested: `@fanout` speed inside the IDE, summary quality beyond spot checks, what happens when a batch is cancelled in Continue.
+- The raw files behind the large-file 1.67x and the crash evidence (`bench_fanout_v3_8files.json`, `runs.jsonl`, `token_calibration.json`) are gitignored and not in the repo, so those numbers cannot be checked from a clone. Only the H3 rerun JSON is committed.
+- `token_admission_waits` and `inflight_token_peak` in the result file count tokens *admitted past the gate*, not tokens actually in flight: the gate is acquired before the concurrency semaphore (`core.py`, `_one`), so queued tasks hold gate weight. That is why peak is about 9,990 even at c=1 and why waits are 66 to 74 there. It errs on the safe side; it does not throttle c=8 below 8 (8 requests of about 700 tokens are well under the cap). Effective concurrency of 6.2 to 6.5 at c=8 comes from uneven request lengths and tail effects. Not fixed; changing the gate order would alter safety behaviour and would need re-measuring.
+- Run-to-run noise in the H3 run was about 3% at c=1, much lower than the 50%+ swings seen in other sessions; n=5 on one calm afternoon is not a stability claim.
+- The pre-registration quoted max real prompt 1,319 / max estimate 1,323; the committed run recorded 1,350 / 1,332. The input contents (not just the file-name list) changed slightly between pre-registration and the run, probably line endings; undocumented at the time.
 - About 1 in 5 summaries is cut off at the 256-token limit (the output says so).
 - There are unexplained host stalls and Docker Desktop restarts that I logged but did not diagnose.
 

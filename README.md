@@ -9,7 +9,7 @@ any manual steps. Built and validated end-to-end on an RTX 3050 Laptop
 (6GB) serving Qwen2.5-1.5B-Instruct via `nvcr.io/nvidia/tensorrt-llm/release:1.3.0rc22`.
 
 FastAPI backend, vanilla JS frontend, no build step, no database (JSON
-files on disk). 87 tests, all passing.
+files on disk). 94 backend tests (`python -m unittest discover -s backend`), all passing at last run.
 
 ## What it does
 
