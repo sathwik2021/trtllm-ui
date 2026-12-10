@@ -46,19 +46,19 @@ Pre-registered before the data existed (commit `ee607f5`). Same 24 small files, 
 
 Ratio 4.55x, exact one-sided Mann-Whitney U = 25 (the maximum at n=5), p = 0.004 (the smallest possible p at this sample size). Every validity check passed: real overlap of 8 requests in every c=8 run, c=1 effective concurrency about 1.0, inputs unchanged. The lower c=1 throughput here (35.4 tok/s vs about 48 tok/s in 256-token single-stream runs) comes from shorter outputs (mean 136.5 completion tokens at c=1, so prefill is a larger share of aggregate throughput).
 
-On 8 large files (1,844 to 3,640 real prompt tokens each, mean ~2.87k in `tests/results/bench_fanout_v3_8files.json`) the gain was 1.67x aggregate throughput. The token cap admits only about 2 large files at a time, by design.
+On 8 large files (1,844 to 3,640 real prompt tokens each, mean ~2.87k; recorded locally, not in this repo) the gain was 1.67x aggregate throughput. The token cap admits only about 2 large files at a time, by design.
 
 ## Mistakes I made, and what I changed
 
 - **Cached prefixes inflated a benchmark.** A first 3-file test showed 2.2x. With a unique first line per run to defeat prefix caching, it dropped to 1.05x. The first number was the cache, not the fan-out.
 - **A wrong baseline.** My early benchmark run showed single-stream at 23.9 tok/s. Later isolated single-stream runs (`rate_ab`) measured about 48 tok/s.
-- **An overwrite incident (2026-10-14 to 2026-10-20).** My batch mode wrote its output over the 24 input files. Later "benchmark" runs silently read those large output files as input, which is how I found it: prompt tokens per run jumped from 20,548 to 84,858 between two consecutive runs (`runs.jsonl` entries 1244 and 1245). I invalidated all affected results, rebuilt from git, and added a hardened writer (outputs always get a distinct suffix, refuse to overwrite inputs) with SHA-256 regression tests. The H3 rerun above is the clean replacement.
+- **An overwrite incident (2026-10-14 to 2026-10-20).** My batch mode wrote its output over the 24 input files. Later "benchmark" runs silently read those large output files as input, which is how I found it: prompt tokens per run jumped from 20,548 to 84,858 between two consecutive runs (entries 1244 and 1245 of the local run log, recorded locally, not in this repo). I invalidated all affected results, rebuilt from git, and added a hardened writer (outputs always get a distinct suffix, refuse to overwrite inputs) with SHA-256 regression tests. The H3 rerun above is the clean replacement.
 - **A latency timer in the wrong place.** The effective-concurrency metric included queue wait, so it read 2.0 at concurrency 1. Fixed, with a test.
 
 ## Limits and what I have not tested
 
 - The 4.5x applies to a batch of small independent prompts, sent directly to the engine, on one machine. It is not a general speed-up for Continue.
-- The server died once when about 22.7k real prompt tokens were in flight at once (the 8-file set calibrated at 22,714 real tokens in `token_calibration.json`, matching the concurrent crash in `runs.jsonl` entry 49). It was clean at about 8.4k (and passed a later 26.2k synthetic ladder probe). Because the crash threshold isn't reliably bounded, the default cap sits at the safe ~8.4k end.
+- The local run log records 1 engine death (`engine_dead: true`), occurring with 8 large prompts in flight; both synthetic ladder probes had 0 deaths, with a separate ~26.2k-token probe surviving (records kept locally, not in this repo). Cause unknown, so the default token cap stays at the safe ~8.4k end.
 - Not tested: `@fanout` speed inside the IDE, summary quality beyond spot checks, what happens when a batch is cancelled in Continue.
 - About 1 in 5 summaries is cut off at the 256-token limit (the output says so).
 - There are unexplained host stalls and Docker Desktop restarts that I logged but did not diagnose.
