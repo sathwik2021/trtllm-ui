@@ -13,9 +13,11 @@ from fastapi import FastAPI
 from fastapi.responses import RedirectResponse
 
 import lab_backend
+from lab_security import LocalOnlyMiddleware
 from lab_backend import CFG, router
 
 app = FastAPI(title="TRT-LLM Lab")
+app.add_middleware(LocalOnlyMiddleware)
 app.include_router(router)
 
 

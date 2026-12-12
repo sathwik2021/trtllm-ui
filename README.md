@@ -76,6 +76,15 @@ different from each other:
    publishing (point 2) work at all — and is not the same setting as
    point 2.
 
+4. Optional standalone proxy listener (off by default): set
+   `TRTLLM_UI_PROXY_HOST=0.0.0.0` (and optionally `TRTLLM_UI_PROXY_PORT`,
+   default 8421) before `python run.py`. It serves ONLY
+   `/proxy/<deployment_id>/...`, in the same process so the per-client
+   tracker counts real LAN IPs, without exposing the control panel itself.
+   The control panel additionally refuses foreign `Host` headers (DNS
+   rebinding) and cross-origin state-changing requests (CSRF); add a LAN
+   hostname with `TRTLLM_UI_ALLOWED_HOSTS` if you ever need one.
+
 No authentication is included anywhere. Don't set `publish_host` to
 anything but loopback unless you understand and accept that trade-off.
 

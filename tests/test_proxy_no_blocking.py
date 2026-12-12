@@ -109,7 +109,7 @@ class ProxyNoBlockingTests(unittest.TestCase):
         async def go():
             transport = httpx.ASGITransport(app=backend_main.app)
             async with httpx.AsyncClient(
-                transport=transport, base_url="http://testserver", timeout=30.0
+                transport=transport, base_url="http://127.0.0.1:8420", timeout=30.0
             ) as client:
                 t0 = time.perf_counter()
                 responses = await asyncio.gather(

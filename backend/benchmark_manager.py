@@ -24,6 +24,7 @@ plain OS threads give the same real concurrent load on the server as
 asyncio.gather would for this purpose (each thread blocks on I/O, not CPU).
 """
 
+import re
 import concurrent.futures
 import json
 import statistics
@@ -62,6 +63,17 @@ class BenchmarkRequest(BaseModel):
 
 _job_lock = threading.Lock()
 _current_job: dict[str, Any] | None = None
+
+
+_ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
+
+
+def _result_path(settings: AppSettings, benchmark_id: str) -> Path:
+    """Path for a stored result; ids are validated so '..', separators (incl.
+    a Windows backslash) and drive letters can never reach the filesystem."""
+    if not isinstance(benchmark_id, str) or not _ID_RE.fullmatch(benchmark_id):
+        raise KeyError(f"Benchmark not found: {benchmark_id!r}")
+    return _benchmarks_dir(settings) / f"{benchmark_id}.json"
 
 
 def _benchmarks_dir(settings: AppSettings) -> Path:
@@ -252,14 +264,17 @@ def list_results(settings: AppSettings) -> list[dict[str, Any]]:
 
 
 def get_result(settings: AppSettings, benchmark_id: str) -> dict[str, Any]:
-    path = _benchmarks_dir(settings) / f"{benchmark_id}.json"
+    path = _result_path(settings, benchmark_id)
     if not path.exists():
         raise KeyError(f"Benchmark not found: {benchmark_id}")
     return json.loads(path.read_text(encoding="utf-8"))
 
 
 def delete_result(settings: AppSettings, benchmark_id: str) -> None:
-    path = _benchmarks_dir(settings) / f"{benchmark_id}.json"
+    try:
+        path = _result_path(settings, benchmark_id)
+    except KeyError:
+        return
     if path.exists():
         path.unlink()
 

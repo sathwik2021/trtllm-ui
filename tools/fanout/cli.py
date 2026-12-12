@@ -204,6 +204,10 @@ async def run_batch(
     planned_outputs: list[tuple[str, Path]] = []
     for path_rel in target_paths:
         out_file = (out_dir_resolved / (str(path_rel) + OUTPUT_SUFFIX)).resolve()
+        if out_dir_resolved not in out_file.parents:
+            msg = "refusing output outside --out-dir: %s" % out_file
+            print("ERROR: %s" % msg, file=sys.stderr)
+            return {"results": [], "meta": {"rejected": True, "error": msg}}
         if out_file in input_resolved:
             msg = "refusing to overwrite input file: %s" % out_file
             print("ERROR: %s" % msg, file=sys.stderr)

@@ -62,7 +62,7 @@ function dashboard(){
 }
 function models(){
   app.innerHTML=`<div class="card"><h2>Models</h2><table><tr><th>Name</th><th>Size</th><th>Architecture</th><th>Path</th><th></th></tr>
-  ${state.models.map(m=>`<tr><td>${esc(m.name)}</td><td>${fmt(m.size_bytes)}</td><td>${esc((m.architectures||[]).join(", "))}</td><td><code>${esc(m.host_path)}</code></td><td><button onclick="prepareDeploy('${esc(m.name)}')">Deploy</button></td></tr>`).join("")}</table></div>`;
+  ${state.models.map(m=>`<tr><td>${esc(m.name)}</td><td>${fmt(m.size_bytes)}</td><td>${esc((m.architectures||[]).join(", "))}</td><td><code>${esc(m.host_path)}</code></td><td><button data-v="${esc(m.name)}" onclick="prepareDeploy(this.dataset.v)">Deploy</button></td></tr>`).join("")}</table></div>`;
 }
 function prepareDeploy(name){show("deploy").then(()=>{document.getElementById("model").value=name; document.getElementById("served").value=name; updateCommand();});}
 function deploy(){
@@ -161,7 +161,7 @@ async function launch(){
   catch(e){document.getElementById("deploymsg").innerHTML=`<p class="error">${esc(e.message)}</p>`;}
 }
 function deployments(){
-  app.innerHTML=`<div class="card"><h2>Deployments</h2>${state.deployments.map(d=>`<div class="card"><b>${esc(d.deployment_id)}</b> — ${esc(d.status)} — ${esc(d.reason||"")} — port ${esc(d.port)}<br><button onclick="logs('${esc(d.deployment_id)}')">Logs</button> <button onclick="stop('${esc(d.deployment_id)}')">Stop</button></div>`).join("")||"None"}</div>`;
+  app.innerHTML=`<div class="card"><h2>Deployments</h2>${state.deployments.map(d=>`<div class="card"><b>${esc(d.deployment_id)}</b> — ${esc(d.status)} — ${esc(d.reason||"")} — port ${esc(d.port)}<br><button data-v="${esc(d.deployment_id)}" onclick="logs(this.dataset.v)">Logs</button> <button data-v="${esc(d.deployment_id)}" onclick="stop(this.dataset.v)">Stop</button></div>`).join("")||"None"}</div>`;
 }
 async function stop(id){await api(`/api/deployments/${id}/stop`,{method:"POST"});show("deployments");}
 function logs(id){app.innerHTML=`<div class="card"><h2>Logs: ${esc(id)}</h2><pre id="logs"></pre></div>`;const es=new EventSource(`/api/deployments/${id}/logs`);es.onmessage=e=>document.getElementById("logs").textContent+=JSON.parse(e.data)+"\n";}
@@ -178,7 +178,7 @@ async function storage(){
   const s=await api("/api/storage");app.innerHTML=`<div class="card"><h2>Storage</h2><pre>${esc(JSON.stringify(s,null,2))}</pre></div>`;
 }
 async function profiles(){
-  const p=await api("/api/profiles");app.innerHTML=`<div class="card"><h2>Profiles</h2><input id="pname" placeholder="profile name"><button onclick="saveProfile()">Save current Deploy form</button><ul>${p.map(n=>`<li>${esc(n)} <button onclick="loadProfile('${esc(n)}')">Load</button> <button onclick="deleteProfile('${esc(n)}')">Delete</button></li>`).join("")}</ul></div>`;
+  const p=await api("/api/profiles");app.innerHTML=`<div class="card"><h2>Profiles</h2><input id="pname" placeholder="profile name"><button onclick="saveProfile()">Save current Deploy form</button><ul>${p.map(n=>`<li>${esc(n)} <button data-v="${esc(n)}" onclick="loadProfile(this.dataset.v)">Load</button> <button data-v="${esc(n)}" onclick="deleteProfile(this.dataset.v)">Delete</button></li>`).join("")}</ul></div>`;
 }
 async function saveProfile(){alert("Open Deploy, configure the desired deployment, then use this page after wiring the current form state. Profile API is implemented; UI persistence is intentionally kept minimal in this first runnable bundle.");}
 async function loadProfile(n){const x=await api(`/api/profiles/${encodeURIComponent(n)}`);alert("Profile loaded: "+n);console.log(x);}
@@ -209,7 +209,7 @@ function renderBenchmarkHistory(list){
   return list.map(r=>`<div class="card">
     <b>${esc(new Date(r.created_at*1000).toLocaleString())}</b> — ${esc(r.config.served_model_name)} — ${esc(String(r.config.request_count))} req @ concurrency ${esc(String(r.config.concurrency))}<br>
     throughput: ${r.throughput_tokens_per_s!=null?r.throughput_tokens_per_s.toFixed(1)+" tok/s":"n/a"} — p50: ${r.latency_s.p50!=null?r.latency_s.p50.toFixed(2)+"s":"n/a"} — p95: ${r.latency_s.p95!=null?r.latency_s.p95.toFixed(2)+"s":"n/a"} — failed: ${esc(String(r.requests_failed))}
-    <br><button onclick="viewBenchmark('${esc(r.id)}')">View</button> <button onclick="deleteBenchmark('${esc(r.id)}')">Delete</button>
+    <br><button data-v="${esc(r.id)}" onclick="viewBenchmark(this.dataset.v)">View</button> <button data-v="${esc(r.id)}" onclick="deleteBenchmark(this.dataset.v)">Delete</button>
   </div>`).join("");
 }
 async function runBenchmark(){

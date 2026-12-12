@@ -80,13 +80,26 @@ WRAPPER_BLURB = (
 )
 
 DENY_COMPONENTS = frozenset(
-    {".git", ".ssh", ".aws", ".venv", "node_modules", "fanout_output", "fanout_output_test", "fanout_h3_output"}
+    {".git", ".ssh", ".aws", ".venv", "node_modules", "fanout_output", "fanout_output_test", "fanout_h3_output",
+     ".gnupg", ".kube", ".docker"}
 )
 DENY_PATTERNS = (
     ".env*",
     "*.pem",
     "*.key",
     "id_rsa*",
+    "id_dsa*",
+    "id_ecdsa*",
+    "id_ed25519*",
+    "*.ppk",
+    "*.kdbx",
+    "*.jks",
+    "*.keystore",
+    ".git-credentials",
+    ".pgpass",
+    ".bash_history",
+    ".zsh_history",
+    "kubeconfig",
     ".npmrc",
     ".pypirc",
     ".netrc",
@@ -279,13 +292,34 @@ async def _one(
     if state.get("dead"):
         return _error_result(raw, DEAD_ENGINE_ERROR)
 
+    cap_chars = int(per_file_token_cap * CHARS_PER_TOKEN)
+    # Read at most 4 bytes per allowed char (+ slack for a split UTF-8
+    # sequence) instead of the whole file: a multi-GB file under the root must
+    # not be loaded into memory just to be cut down to a few thousand chars.
+    max_bytes = cap_chars * 4 + 4
     try:
-        body = resolved.read_bytes().decode("utf-8")
+        # a missing path still raises FileNotFoundError below (unchanged message);
+        # only an existing non-regular file (directory, FIFO, device) is refused here.
+        if resolved.exists() and not resolved.is_file():
+            return _error_result(raw, "not a regular file")
+        with open(resolved, "rb") as fh:
+            data = fh.read(max_bytes + 1)
+        too_big = len(data) > max_bytes
+        if too_big:
+            data = data[:max_bytes]
+        try:
+            body = data.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            # a cut that landed inside a multi-byte character is fine; any
+            # other undecodable byte is a real error, same as before.
+            if too_big and exc.start >= len(data) - 4:
+                body = data[: exc.start].decode("utf-8")
+            else:
+                raise
     except Exception as exc:
         return _error_result(raw, "%s: %s" % (type(exc).__name__, exc))
 
-    cap_chars = int(per_file_token_cap * CHARS_PER_TOKEN)
-    truncated = len(body) > cap_chars
+    truncated = too_big or len(body) > cap_chars
     if truncated:
         body = body[:cap_chars]
 
