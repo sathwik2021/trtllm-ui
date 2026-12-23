@@ -145,7 +145,7 @@ async function runPreflight(){
 }
 function updateCommand(){
   const el=document.getElementById("command"); if(!el)return;
-  const c=configFromForm(); const model=state.models.find(m=>m.name===c.model_name);
+  const c=configFromForm(); state.lastDeployConfig=c; const model=state.models.find(m=>m.name===c.model_name);
   if(!model){el.textContent="Select a model";return;}
   let a=["docker","run","-d","--name","trtllm-ui-PREVIEW","--gpus","all","--ipc=host","--ulimit","memlock=-1","--ulimit","stack=67108864","-p",`${c.publish_host}:${c.port}:${c.port}`,"-v",`${model.host_path}:${model.container_path}:ro`];
   if(c.extra_llm_api_options) a.push("-v","<data_dir>/llm_api_options/<id>.yaml:/trtllm_extra_config.yaml:ro");
@@ -180,8 +180,38 @@ async function storage(){
 async function profiles(){
   const p=await api("/api/profiles");app.innerHTML=`<div class="card"><h2>Profiles</h2><input id="pname" placeholder="profile name"><button onclick="saveProfile()">Save current Deploy form</button><ul>${p.map(n=>`<li>${esc(n)} <button data-v="${esc(n)}" onclick="loadProfile(this.dataset.v)">Load</button> <button data-v="${esc(n)}" onclick="deleteProfile(this.dataset.v)">Delete</button></li>`).join("")}</ul></div>`;
 }
-async function saveProfile(){alert("Open Deploy, configure the desired deployment, then use this page after wiring the current form state. Profile API is implemented; UI persistence is intentionally kept minimal in this first runnable bundle.");}
-async function loadProfile(n){const x=await api(`/api/profiles/${encodeURIComponent(n)}`);alert("Profile loaded: "+n);console.log(x);}
+async function saveProfile(){
+  const name=(document.getElementById("pname")?.value||"").trim();
+  if(!name){alert("Enter a profile name first.");return;}
+  if(!state.lastDeployConfig){alert("Open the Deploy page and set up the configuration first; this saves the Deploy form as it was when you left it.");return;}
+  // unsafe_ack is never stored: the confirmation must be typed again each time.
+  const cfg=Object.assign({},state.lastDeployConfig,{unsafe_ack:null});
+  try{await api("/api/profiles",{method:"POST",body:JSON.stringify({name,config:cfg})});profiles();}
+  catch(e){alert("Save failed: "+e.message);}
+}
+async function loadProfile(n){
+  try{
+    const cfg=await api(`/api/profiles/${encodeURIComponent(n)}`);
+    await show("deploy");
+    applyProfile(cfg);
+  }catch(e){alert("Load failed: "+e.message);}
+}
+function applyProfile(c){
+  const set=(id,v)=>{const el=document.getElementById(id);if(el&&v!=null)el.value=String(v);};
+  const modelSel=document.getElementById("model");
+  if(modelSel&&c.model_name&&![...modelSel.options].some(o=>o.value===c.model_name)){
+    alert("Model '"+c.model_name+"' from this profile is not in the model directory; the first available model was kept.");
+  }else{set("model",c.model_name);}
+  set("backend",c.backend);set("host",c.host);set("port",c.port);set("pubhost",c.publish_host);
+  set("served",c.served_model_name);set("mb",c.max_batch_size);set("ms",c.max_seq_len);set("mot",c.max_output_tokens);
+  set("kv",c.kv_cache_dtype);set("fg",c.free_gpu_memory_fraction);
+  set("tp",c.tensor_parallel_size);set("pp",c.pipeline_parallel_size);set("cp",c.context_parallel_size);
+  set("ep",c.moe_expert_parallel_size);set("gpn",c.gpus_per_node);set("cmdirs",c.custom_module_dirs);
+  const trc=document.getElementById("trc");if(trc)trc.checked=!!c.trust_remote_code;
+  const ex=document.getElementById("extra");if(ex)ex.value=JSON.stringify(c.extra_flags||{});
+  const lo=document.getElementById("extraLlmOpts");if(lo)lo.value=c.extra_llm_api_options?JSON.stringify(c.extra_llm_api_options):"";
+  updateCommand();
+}
 async function deleteProfile(n){await api(`/api/profiles/${encodeURIComponent(n)}`,{method:"DELETE"});profiles();}
 async function diagnostics(){
   app.innerHTML=`<div class="card"><h2>Diagnostics</h2><button onclick="runProbe()">Run Diagnostics</button><div id="diag"></div></div>`;

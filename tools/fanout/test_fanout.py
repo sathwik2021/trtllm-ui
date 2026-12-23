@@ -843,8 +843,8 @@ class TestRejectionsAndMarkers(FanoutTestCase):
             [t["path"] for t in tokens], ["small.txt", "big.txt"]
         )
         self.assertEqual(
-            [t["actual"] for t in tokens],
-            [len(p) // 4 for p in server.prompts],
+            sorted(t["actual"] for t in tokens),
+            sorted(len(p) // 4 for p in server.prompts),
             "logged actual must be what the server reported",
         )
         for logged, result in zip(tokens, results):

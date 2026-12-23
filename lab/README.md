@@ -23,7 +23,7 @@ Needs Python 3.9+, `fastapi`, `httpx`. `psutil` is optional (host CPU). Data goe
 | 1 | Server & engine probe | KV pool size from launch log, which stats endpoint exists, power limit | seconds |
 | 2 | Tool-calling probe | Parser mismatch vs model writing one call per turn | ~1 min |
 | 3 | Capture client traffic | What Continue really sends; is it ever concurrent | live |
-| 4 | Per-stream speed vs concurrency | Is C=1 = 24 tok/s an outlier | ~3-6 min |
+| 4 | Per-stream speed vs concurrency | Was the early C=1 reading of 24 tok/s an outlier (later isolated runs: about 48 tok/s) | ~3-6 min |
 | 5 | KV prefix reuse | Does turn N re-prefill everything | ~1-2 min |
 | 6 | Prefill scaling | Do long inputs gain from concurrency | ~4-8 min |
 | 7 | Fan-out sequential vs concurrent | The number your DAG feature must beat | ~8-10 min |
@@ -43,8 +43,8 @@ Mann-Whitney U (exact permutation when n1+n2 ≤ 20), Cliff's delta, bootstrap C
 Verified here, against a **mock** server with planted behaviours: all six tests recover the planted effects (slow single stream, serialised prefill, prefix reuse, parser mismatch); cancel, 409 on concurrent start, dead server, bad config, proxy pass-through of concurrent streams, run replay from disk after restart, atomic JSON + SHA-256 sidecar. UI: 80+ DOM assertions in jsdom on real event streams, plus rendered charts inspected.
 
 **Not verified:**
-- Nothing was run against a real TRT-LLM 1.3.0rc22 server, real GPU, Windows, or Docker Desktop. Expect first-contact issues.
-- The UI was never opened in a real browser.
+- When the lab was written, nothing had been run against a real TRT-LLM 1.3.0rc22 server, GPU, Windows or Docker Desktop. Later, `rate_ab` was run on the author's real server (the ~48 tok/s figure in `WRITEUP.md`); which other tests were run on real hardware is not recorded in this repo.
+- Later check (2026-12-23): the lab page was opened in headless Chromium against the mock server; all five tabs rendered without script errors and a probe run completed and appeared in History. It has not been tested in a desktop browser on the author's machine by this review.
 - Whether your build serves `/metrics` with iteration stats, whether `--tool_parser qwen3` parses Qwen2.5 output, and whether n-gram speculative decoding works on it are questions the lab is built to answer; they are not answered.
 - `seed`, `min_tokens`, `ignore_eos` request fields may or may not be accepted by your server; use Setup > extra JSON only if they are.
 - Decode rate assumes ~1 token per stream chunk unless the server reports usage; the drawer shows chunks/token so you can see when that breaks (speculative decoding).

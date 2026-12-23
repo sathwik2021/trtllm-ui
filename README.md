@@ -1,4 +1,4 @@
-> See [WRITEUP.md](WRITEUP.md) for the measured write-up of fan-out results, the overwrite incident, and limits.
+> See [USAGE.md](USAGE.md) for how to operate every page, connect other devices and run the tools, and [WRITEUP.md](WRITEUP.md) for the measured write-up of fan-out results, the overwrite incident, and limits.
 
 # TensorRT-LLM Local Control Panel
 
@@ -117,11 +117,13 @@ To have the app start itself automatically at Windows logon, see
 `scripts/install-autostart.ps1` and `scripts/REBOOT_TEST_CHECKLIST.md`.
 The task runs `.venv\Scripts\python.exe run.py`, so every package in
 `requirements.txt` (including `httpx`) must be installed in `.venv`.
-Known limitations of the install script (read from the script, not
-changed): the task runs `python.exe` (a console window, not
-`pythonw.exe`), output is not redirected to a log, the venv path is
-fixed at install time, and the principal is `$env:USERNAME` (not tested
-on domain accounts).
+Run the install and uninstall scripts from an elevated PowerShell with
+`-ExecutionPolicy Bypass` (both were required on the real machine, see
+`scripts/PHASE1_STATUS.md`). Known limitations of the install script (read
+from the script, not changed): the task runs `python.exe` (a console
+window, not `pythonw.exe`), output is not redirected to a log, the venv
+path is fixed at install time, and the principal is `$env:USERNAME` (not
+tested on domain accounts).
 
 ## Storage
 

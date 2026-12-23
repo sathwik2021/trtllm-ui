@@ -56,7 +56,11 @@ individual JSON result files under the app's configured data directory
 exist via `dir` during this project, not narrated), showed:
 
 - Concurrency 1: ~24 tok/s (single-stream ceiling, consistent with
-  memory-bandwidth-bound decode)
+  memory-bandwidth-bound decode). **Correction (2026-12):** `WRITEUP.md`
+  records that this early c=1 figure was a wrong baseline; later isolated
+  single-stream runs (`lab` test `rate_ab`) measured about 48 tok/s. The
+  c=250 and c=600 figures below, which carry the saturation argument, are
+  unchanged.
 - Concurrency 250: ~2400-2550 tok/s, GPU utilization 97-98%
 - Concurrency 600: ~2470-2560 tok/s, GPU utilization ~98% (essentially
   flat vs. 250 — not still scaling)
