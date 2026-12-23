@@ -9,15 +9,19 @@ any manual steps. Built and validated end-to-end on an RTX 3050 Laptop
 (6GB) serving Qwen2.5-1.5B-Instruct via `nvcr.io/nvidia/tensorrt-llm/release:1.3.0rc22`.
 
 FastAPI backend, vanilla JS frontend, no build step, no database (JSON
-files on disk). 94 backend tests (`python -m unittest discover -s backend`), all passing at last run.
+files on disk). Test counts are in "Verification status" below.
 
 ## What it does
 
 - **Deploy** an HF-format model checkpoint straight into a Docker
-  container running `trtllm-serve`, with a proper lifecycle: create a
-  new container if none exists, `docker start` an existing stopped one,
-  or reuse one that's already running — never blindly re-runs `docker
-  run` into a name collision.
+  container running `trtllm-serve`: create a new container if none
+  exists, `docker start` an existing stopped one, or reuse one that is
+  already running (it never re-runs `docker run` into a name collision).
+  When an existing container is reused, its original flags stay in
+  force: the deployment record shows the container's actual config,
+  `config_applied` is `false`, and a `REUSED: the requested config was
+  NOT applied` warning is returned. Stop the container first to apply a
+  different config. A stopped deployment frees its port.
 - **Survive a reboot with zero manual steps**: deployments use
   `--restart unless-stopped`, so Docker brings the container back on its
   own; a Windows Scheduled Task brings the app itself back at logon;
@@ -45,10 +49,11 @@ files on disk). 94 backend tests (`python -m unittest discover -s backend`), all
 - **Automated, statistically-aware config tuning**
   (`backend/build_sweep.py`): runs a config-variant sweep unattended —
   redeploys, waits for readiness, benchmarks, repeats each variant
-  multiple times — and ranks results by median with a Mann-Whitney U
-  test against baseline, because this project measured 50%+ run-to-run
-  throughput noise with *zero* config change and refused to rank
-  variants off a single sample after that.
+  multiple times — and ranks results by median with an exact Mann-Whitney U
+  test against baseline (exact permutation for n1+n2 <= 20), because
+  this project measured 50%+ run-to-run throughput noise with no config
+  change. With fewer than 4 runs per arm a result cannot reach p < 0.05
+  (3 vs 3 can reach at best p = 0.10), and the ranking says so.
 - **A from-evidence decision on whether engine-build is worth
   pursuing** (`PHASE5_STATUS.md`): checked GPU hardware exclusions,
   confirmed the deployment is compute-saturated (97-98% GPU utilization
@@ -56,11 +61,11 @@ files on disk). 94 backend tests (`python -m unittest discover -s backend`), all
   sweep above to confirm no lever closes a meaningful gap, and checked
   current upstream release notes directly rather than trusting
   documentation that might lag behind. Conclusion: don't pursue it, and
-  the reasoning is falsifiable, not asserted.
+  the evidence is in `PHASE5_STATUS.md`.
 
 ## Important binding distinction
 
-Three different network bindings are in play, and they're intentionally
+Four network bindings are in play, and they are intentionally
 different from each other:
 
 1. FastAPI/uvicorn binds `127.0.0.1:8420` on the host — the control
@@ -108,9 +113,15 @@ python3.11 -m venv .venv
 
 Open `http://127.0.0.1:8420`.
 
-To have the app start itself automatically at Windows logon (so a
-reboot needs zero manual steps), see `scripts/install-autostart.ps1`
-and `scripts/REBOOT_TEST_CHECKLIST.md`.
+To have the app start itself automatically at Windows logon, see
+`scripts/install-autostart.ps1` and `scripts/REBOOT_TEST_CHECKLIST.md`.
+The task runs `.venv\Scripts\python.exe run.py`, so every package in
+`requirements.txt` (including `httpx`) must be installed in `.venv`.
+Known limitations of the install script (read from the script, not
+changed): the task runs `python.exe` (a console window, not
+`pythonw.exe`), output is not redirected to a log, the venv path is
+fixed at install time, and the principal is `$env:USERNAME` (not tested
+on domain accounts).
 
 ## Storage
 
@@ -123,7 +134,7 @@ The app warns if configured application paths resolve to `C:`.
 
 ## API surface
 
-26 endpoints across settings, capability probing, model discovery,
+28 routes (including the static index and the `/proxy/...` passthrough) across settings, capability probing, model discovery,
 deployment lifecycle (deploy / preflight / status / stop / logs /
 generated-command), live GPU polling, benchmarking (start / status /
 list / get / delete), and named config profiles. See `backend/main.py`
@@ -162,10 +173,19 @@ claims:
 
 Deployment, benchmarking, and reboot-persistence have all been run
 against real hardware (RTX 3050 Laptop, Windows 11 + Docker Desktop +
-WSL2) — this isn't just syntax-checked. Automated unit suites (using
-mocked `docker`/`nvidia-smi`/HTTP upstreams) cover backend/lab (`124`
-pytest cases), request-tracker & proxy non-blocking (`14` cases), and
-`tools.fanout` (`55` unittest cases).
+WSL2). Automated suites use mocked `docker`/`nvidia-smi`/HTTP upstreams.
+Counts at commit time (2026-12-23, all passing on Windows):
+
+| Suite | Command | Tests |
+|---|---|---|
+| backend | `python -m unittest discover -s backend` | 114 |
+| tools.fanout | `python -m unittest tools.fanout.test_fanout tools.fanout.test_hardening tools.fanout.test_hardening2` | 65 |
+| tests/ | `python -m unittest discover -s tests -p "test_*.py"` | 7 |
+| lab | `cd lab; python -m pytest -q` | 33 |
+
+`tools.fanout` needs `mcp>=1.28,<2` and `httpx`; lab needs `pytest`
+(`scipy` for the stats cross-check). `test_49` in the fanout suite uses
+a Windows-only path and fails on Linux.
 
 ## Concurrent Multi-File Fan-out (`tools/fanout/`) & Measured Limits
 
@@ -183,7 +203,7 @@ the cap). Continue cannot dispatch parallel requests by itself. See
   - `c=8`: median **`160.95 tok/s`** (wall `18.83–20.15s`, real sweep-line overlap peak `8` on 5/5 runs, `effective_concurrency` `6.20–6.55`, `length` rate `19.2%`, mean output `132.2` tokens).
   - **Ratio `c8 / c1 = 4.55×`** (Mann-Whitney `U = 25.0`, one-sided exact `p = 0.00397`, **PASS**). The `~35–36 tok/s` `c=1` baseline reflects **shorter outputs** (`~136` tokens avg vs 256-token tests, making prefill a larger share of `agg_tok_s`), consistent with the pre-run `c=1` check. About **1 in 5 summaries** (`19–22%`) hit `max_tokens=256` and arrive cut off (`[cut off at max_tokens]`).
   - **Heartbeat (`1s GET /v1/models`)**: `665` samples, `max_gap_s = 1.039s`, `0` errors.
-- **In-flight token cap (real tokens)**: `_TokenGate` (`DEFAULT_MAX_INFLIGHT_TOKENS = 10000` gate-weighted) keeps real in-flight prompt tokens in the **~8.4k safe region**; **engine death occurs above ~22.7k real tokens**, with `8.4k–22.7k` untested (`estimate_prompt_tokens` calibrated at `3.85` chars/token + `28` template tokens × `1.2` safety factor; 24-file dry ratio `1.0035`).
+- **In-flight token cap (real tokens)**: `_TokenGate` (`DEFAULT_MAX_INFLIGHT_TOKENS = 10000` gate-weighted) admits about **8.4k real prompt tokens**. The local run log records one engine death (8 large prompts in flight, cause unknown), and a ~26.2k-token probe survived, so no in-flight token threshold is demonstrated and the cap is a conservative guess (`estimate_prompt_tokens` calibrated at `3.85` chars/token + `28` template tokens × `1.2` safety factor; 24-file dry ratio `1.0035`).
 - **Host stalls & throughput swings**: Back-to-back runs show `50%+` swings and occasional host stalls; runners use a 1s `/v1/models` heartbeat to separate host freezes from slow inference.
 - **Unreliable tool selection at 1.5B**: Continue Agent trials (`F1_DESIGN.md`, `G_DESIGN.md`) showed `Qwen2.5-1.5B-Instruct` does not reliably select MCP `analyze_files` over `read_file`; use deterministic CLI `--glob` or explicit `@fanout`.
 - **Batch-writer incident (`2026-10-20`) & fix**: Earlier `cli.run_batch` overwrote 24 input files in place (`runs.jsonl` `1245–1307`, invalidating earlier `h3_bench_202610*.json` runs). Fixed with `<relpath>.fanout.md` outputs, `<!-- fanout-output -->` ownership markers, external temp scratch `--out-dir` default, root/input-collision refusal, guarded `--force`, and SHA-256 regression tests (`TestBatchWriterSafety`).

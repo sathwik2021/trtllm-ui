@@ -55,6 +55,6 @@ python -m tools.fanout run.py backend/main.py -i "Summarize each file in 2 sente
 # Glob batch mode (writes .fanout.md files to a scratch folder outside the tree by default)
 python -m tools.fanout --glob "frontend/*" -i "Summarize this file." --root .
 
-# Run unit tests (56 tests, mocked upstream; `test_49` uses a Windows-only path and fails on Linux)
-python -m unittest tools.fanout.test_fanout -v
+# Run unit tests (65 tests across `test_fanout`, `test_hardening`, `test_hardening2`, mocked upstream; needs `mcp<2`; `test_49` uses a Windows-only path and fails on Linux)
+python -m unittest tools.fanout.test_fanout tools.fanout.test_hardening tools.fanout.test_hardening2 -v
 ```
