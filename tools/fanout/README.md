@@ -16,7 +16,7 @@
 
 ## Token-Gate Cap (in Real Tokens)
 
-- **Admission cap (`DEFAULT_MAX_INFLIGHT_TOKENS = 10000` gate-weighted tokens)**: corresponds to **~8.4k real prompt tokens safe**, with **engine death observed above ~22.7k real tokens** (and the `8.4k–22.7k` band untested; a later 26.2k synthetic probe passed, so ~22.7k is **not** a proven threshold and the cap is a conservative guess, not a proven protection) on the RTX 3050 6 GB (`enable_chunked_prefill=False`).
+- **Admission cap (`DEFAULT_MAX_INFLIGHT_TOKENS = 10000` gate-weighted tokens)**: corresponds to **~8.4k real prompt tokens**. The local run log records one engine death (8 large prompts in flight, cause unknown), and a later ~26.2k-token synthetic probe survived, so in-flight prompt tokens are **not** a demonstrated crash threshold. The cap is a conservative guess that has not crashed, not a proven protection, on the RTX 3050 6 GB (`enable_chunked_prefill=False`).
 - **Estimator**: `estimate_prompt_tokens(messages)` computes from the serialized `messages` payload (`ceil(total_chars / 3.85) + 28` template/system tokens), then multiplies by `TOKEN_SAFETY_FACTOR = 1.2`.
 - **Independent 24-file dry-count validation**: `16,049` estimated vs `15,993` real prompt tokens (`ratio = 1.0035`; per-file `est/actual` min `0.7433`, max `1.1888`), with `gate_weight >= actual` on `8 / 8` calibration probe files (`run.py` through 14k-char truncated files).
 
@@ -38,7 +38,7 @@ Measured on `Qwen2.5-1.5B-Instruct` (`nvcr.io/nvidia/tensorrt-llm/release:1.3.0r
 
 ## Known Limits, Untested Areas & Incident Record
 
-- **Engine-death hazard**: Safe up to `~8.4k` real in-flight prompt tokens; engine death occurs above `~22.7k` real tokens; `8.4k–22.7k` is untested.
+- **Engine-death hazard**: One engine death is recorded locally, with 8 large prompts in flight; cause unknown. No in-flight token threshold has been demonstrated (a ~26.2k-token probe survived), and the `~8.4k` cap has not crashed but is unproven.
 - **Unexplained host stalls & throughput swings**: Identical configs show `50%+` run-to-run throughput swings and occasional host stalls; `bench.py` and `run_h3_bench.py` run a 1s `/v1/models` heartbeat to separate host freezes from slow inference.
 - **Unreliable model-driven tool selection at 1.5B**: In Continue Agent studies (`F1_DESIGN.md`, `G_DESIGN.md`), `Qwen2.5-1.5B-Instruct` did not reliably pick `analyze_files` over native `read_file`, and `@fanout` was slower than native `read_file` on 3 small files (`11.9s` vs `5.8s`). Deterministic CLI `--glob` and explicit `@fanout` batches are the reliable paths.
 - **Batch-writer overwrite incident (`2026-10-20`) & fix**: Earlier unhardened `cli.run_batch` wrote combined output directly over the 24 repo input files (`runs.jsonl` entries `1245–1307`, invalidating prior `h3_bench_202610*.json` runs). Fixed by writing `<relpath>.fanout.md` with a `<!-- fanout-output -->` marker, defaulting `--out-dir` outside the source tree, refusing root or input collisions, restricting `--force` to marker/manifest-owned files, and verifying input SHA-256 invariance in `TestBatchWriterSafety` (`tools/fanout/test_fanout.py`).
