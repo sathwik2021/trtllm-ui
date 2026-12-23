@@ -248,6 +248,18 @@ def run_probe(settings: AppSettings) -> dict[str, Any]:
                 "parallel_max": gpu_count if gpu_count > 0 else None,
             },
         }
+        problems = []
+        if not gpus:
+            problems.append("nvidia-smi returned no GPU (driver not ready, or not installed)")
+        if not serve_flags:
+            problems.append("could not read `trtllm-serve serve --help` (image pull timeout, docker down, or wrong image)")
+        manifest["complete"] = not problems
+        manifest["incomplete_reasons"] = problems
+        if problems:
+            # An incomplete manifest would make capability checks wrongly reject
+            # options (e.g. kv_cache_dtype falls back to ['auto']) until a re-probe.
+            # Return it so the caller can show why, but do not persist it.
+            return manifest
         settings.materialize_dirs()
         out = to_host_path(settings.data_dir) / f"capability_manifest_{_image_tag(image)}.json"
         out.write_text(json.dumps(manifest, indent=2), encoding="utf-8")

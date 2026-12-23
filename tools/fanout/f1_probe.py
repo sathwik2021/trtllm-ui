@@ -165,74 +165,107 @@ def run_turn2(user_text: str, system: str, tools: list, turn1: dict,
             "tool_result_len": len(result_text)}
 
 
-def run_batch(variant: str, split: str, assets: dict, prompts: list) -> dict:
+def run_batch(variant: str, split: str, assets: dict, prompts: list,
+              partial_path=None) -> dict:
+    """Run every prompt. A bad response (non-JSON, missing 'choices', HTTP error)
+    marks THAT record failed and the batch continues; results so far are written
+    to partial_path after each prompt so a crash never loses a 300 s/prompt run."""
     system, tools = build_variant(variant, assets)
     records = []
     for prompt in prompts:
-        status, data = _post({
-            "model": MODEL,
-            "messages": [{"role": "system", "content": system},
-                         {"role": "user", "content": prompt["text"]}],
-            "tools": tools, "max_tokens": MAX_TOKENS, "stream": False,
-        })
+        # the prompt is kept under "prompt"; "text" is the model's reply (or the
+        # prompt only if no reply was obtained)
         rec = {"id": prompt["id"], "kind": prompt["kind"],
-               "files": prompt["files"], "text": prompt["text"],
-               "status": status}
+               "files": prompt["files"], "prompt": prompt["text"],
+               "text": prompt["text"], "status": None, "failed": False}
         calls = []
-        turn2 = None
-        picked = None
-        if status == 200:
-            message = data["choices"][0]["message"]
-            calls = _wire_tool_calls(message)
-            rec["finish"] = data["choices"][0].get("finish_reason")
-            rec["calls"] = [
-                {"name": c["function"]["name"],
-                 "args": c["function"]["arguments"][:300]}
-                for c in calls]
-            rec["text"] = (message.get("content") or "")[:400]
-            if prompt["kind"] == "positive":
-                matching = [c for c in calls
-                            if correct_call(c, prompt["files"])]
-                rec["correct_call"] = bool(matching)
-                if matching:
-                    picked = matching[0]
-            else:
-                rec["false_positive"] = any(
-                    c["function"]["name"] == FANOUT_NAME for c in calls)
-            if picked is not None:
-                turn2 = run_turn2(prompt["text"], system, tools, data, picked)
-                rec["turn2"] = {k: v for k, v in turn2.items()
-                                if k != "text"}
-                rec["turn2_text"] = turn2["text"][:500]
+        try:
+            status, data = _post({
+                "model": MODEL,
+                "messages": [{"role": "system", "content": system},
+                             {"role": "user", "content": prompt["text"]}],
+                "tools": tools, "max_tokens": MAX_TOKENS, "stream": False,
+            })
+            rec["status"] = status
+            turn2 = None
+            picked = None
+            if status == 200:
+                message = data["choices"][0]["message"]
+                calls = _wire_tool_calls(message)
+                rec["finish"] = data["choices"][0].get("finish_reason")
+                rec["calls"] = [
+                    {"name": c["function"]["name"],
+                     "args": c["function"]["arguments"][:300]}
+                    for c in calls]
+                rec["text"] = (message.get("content") or "")[:400]
+                if prompt["kind"] == "positive":
+                    matching = [c for c in calls
+                                if correct_call(c, prompt["files"])]
+                    rec["correct_call"] = bool(matching)
+                    if matching:
+                        picked = matching[0]
+                else:
+                    rec["false_positive"] = any(
+                        c["function"]["name"] == FANOUT_NAME for c in calls)
+                if picked is not None:
+                    turn2 = run_turn2(prompt["text"], system, tools, data, picked)
+                    rec["turn2"] = {k: v for k, v in turn2.items()
+                                    if k != "text"}
+                    rec["turn2_text"] = turn2["text"][:500]
+        except Exception as exc:  # noqa: BLE001
+            rec["status"] = rec["status"] or 0
+            rec["error"] = "%s: %s" % (type(exc).__name__, exc)
+        if rec["status"] != 200 or rec.get("error"):
+            # failed prompts are reported separately; they are NOT scored as
+            # clean negatives or silently as wrong positives
+            rec["failed"] = True
         records.append(rec)
-        label = rec.get("correct_call", rec.get("false_positive", status))
-        print("  %s %s -> %s calls=%s" % (
+        if partial_path is not None:
+            try:
+                Path(partial_path).parent.mkdir(parents=True, exist_ok=True)
+                Path(partial_path).write_text(json.dumps(
+                    {"variant": variant, "split": split, "records": records,
+                     "partial": True}, indent=1, ensure_ascii=False),
+                    encoding="utf-8")
+            except OSError:
+                pass
+        label = rec.get("correct_call", rec.get("false_positive", rec["status"]))
+        print("  %s %s -> %s calls=%s%s" % (
             variant, prompt["id"], label,
-            [c["function"]["name"] for c in calls]), flush=True)
+            [c["function"]["name"] for c in calls],
+            "  FAILED: %s" % rec.get("error", "HTTP %s" % rec["status"]) if rec["failed"] else ""),
+            flush=True)
     return {"variant": variant, "split": split, "records": records}
 
 
 def summarize(batch: dict) -> dict:
     recs = batch["records"]
-    pos = [r for r in recs if r["kind"] == "positive"]
-    neg = [r for r in recs if r["kind"] == "negative"]
+    failed = [r for r in recs if r.get("failed")]
+    ok_recs = [r for r in recs if not r.get("failed")]
+    pos = [r for r in ok_recs if r["kind"] == "positive"]
+    neg = [r for r in ok_recs if r["kind"] == "negative"]
     correct = sum(1 for r in pos if r.get("correct_call"))
     fps = sum(1 for r in neg if r.get("false_positive"))
     executed = [r for r in pos if r.get("turn2")]
     coherent = sum(1 for r in executed if r["turn2"].get("coherent"))
     return {
         "variant": batch["variant"], "split": batch["split"],
+        # rates use COMPLETED prompts only; failures are counted, not hidden
         "n_pos": len(pos), "correct": correct,
         "correct_rate": correct / len(pos) if pos else None,
         "n_neg": len(neg), "false_positives": fps,
         "fp_rate": fps / len(neg) if neg else None,
+        "n_failed": len(failed),
+        "n_failed_pos": sum(1 for r in failed if r["kind"] == "positive"),
+        "n_failed_neg": sum(1 for r in failed if r["kind"] == "negative"),
+        "valid": not failed,
         "executed": len(executed), "coherent": coherent,
         "coherence_rate": coherent / len(executed) if executed else None,
     }
 
 
 def passes(s: dict) -> bool:
-    return (s["correct"] >= 15 and s["false_positives"] <= 1
+    return (s.get("valid", True) and s["correct"] >= 15 and s["false_positives"] <= 1
             and (s["executed"] > 0
                  and s["coherent"] / s["executed"] >= 0.9))
 
@@ -261,7 +294,8 @@ def main(argv=None) -> int:
     print("[f1] engine probed OK; variant=%s split=%s n=32"
           % (args.variant, args.split), flush=True)
     started = time.time()
-    batch = run_batch(args.variant, args.split, assets, prompts)
+    batch = run_batch(args.variant, args.split, assets, prompts,
+                      partial_path=RESULTS / ("f1_%s_%s.partial.json" % (args.variant, args.split)))
     batch["elapsed_s"] = round(time.time() - started, 1)
     batch["summary"] = summarize(batch)
 

@@ -17,6 +17,7 @@ Design principles
 from __future__ import annotations
 
 import asyncio
+import codecs
 import functools
 import hashlib
 import json
@@ -305,10 +306,17 @@ class Hub:
         return len(self.subs) + len(self.taps)
 
     def ensure(self) -> None:
-        if any(not t.done() for t in self._tasks):
-            return
+        """Make sure EVERY sampler is running. Samplers exit independently (when
+        consumers drop to 0, or nvidia-smi dies); restarting only when all are
+        dead left e.g. the GPU sampler dead forever while cpu/docker kept going."""
         loop = asyncio.get_running_loop()
-        self._tasks = [loop.create_task(self._guard(f())) for f in (self._gpu, self._engine, self._cpu, self._docker)]
+        makers = (self._gpu, self._engine, self._cpu, self._docker)
+        if len(self._tasks) != len(makers):
+            self._tasks = [None] * len(makers)  # type: ignore[list-item]
+        for i, make in enumerate(makers):
+            t = self._tasks[i]
+            if t is None or t.done():
+                self._tasks[i] = loop.create_task(self._guard(make()))
 
     async def _guard(self, coro) -> None:
         try:
@@ -509,11 +517,18 @@ class StreamAcc:
         except ValueError:
             self.bad_lines += 1
             return
+        if not isinstance(obj, dict):
+            self.bad_lines += 1
+            return
         self.events += 1
         if isinstance(obj.get("usage"), dict):
-            self.usage = obj["usage"]
-        for ch in obj.get("choices") or []:
-            d = ch.get("delta") or {}
+            self.usage = _clean_usage(obj["usage"])
+        choices = obj.get("choices")
+        for ch in (choices if isinstance(choices, list) else []):
+            if not isinstance(ch, dict):
+                continue
+            d = ch.get("delta")
+            d = d if isinstance(d, dict) else {}
             got = False
             c = d.get("content") if d else ch.get("text")
             if c:
@@ -523,13 +538,17 @@ class StreamAcc:
             if rc:
                 self.reasoning.append(rc)
                 got = True
-            for tc in d.get("tool_calls") or []:
-                slot = self.tool.setdefault(tc.get("index", 0), {"id": None, "name": "", "arguments": ""})
+            for tc in (d.get("tool_calls") if isinstance(d.get("tool_calls"), list) else []):
+                if not isinstance(tc, dict):
+                    continue
+                idx = tc.get("index")
+                idx = idx if isinstance(idx, int) and not isinstance(idx, bool) else 0
+                slot = self.tool.setdefault(idx, {"id": None, "name": "", "arguments": ""})
                 if tc.get("id"):
                     slot["id"] = tc["id"]
-                fn = tc.get("function") or {}
-                slot["name"] += fn.get("name") or ""
-                slot["arguments"] += fn.get("arguments") or ""
+                fn = tc.get("function") if isinstance(tc.get("function"), dict) else {}
+                slot["name"] += fn.get("name") if isinstance(fn.get("name"), str) else ""
+                slot["arguments"] += fn.get("arguments") if isinstance(fn.get("arguments"), str) else ""
                 got = True
             if got:
                 self.chunk_t.append(now)
@@ -538,6 +557,25 @@ class StreamAcc:
 
     def tool_calls(self) -> list[dict]:
         return [self.tool[k] for k in sorted(self.tool)]
+
+
+def _num(x: Any) -> Optional[float]:
+    """A finite real number, else None. Upstream JSON is untrusted: a string or
+    null where a count is expected must not crash a run or reach the UI as markup."""
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        return None
+    return x if math.isfinite(x) else None
+
+
+def _clean_usage(u: Any) -> dict:
+    if not isinstance(u, dict):
+        return {}
+    out = {}
+    for k in ("prompt_tokens", "completion_tokens", "total_tokens"):
+        v = _num(u.get(k))
+        if v is not None:
+            out[k] = int(v) if float(v).is_integer() else v
+    return out
 
 
 HERMES_CALL = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.S)
@@ -729,8 +767,12 @@ class RunCtx:
             status, err = "error", f"{type(e).__name__}: {e}"
         t_end = time.perf_counter()
         self.inflight -= 1
-        msg = ((obj or {}).get("choices") or [{}])[0].get("message") or {}
-        usage = (obj or {}).get("usage") or {}
+        if not isinstance(obj, dict):
+            obj = {}
+        _ch = obj.get("choices")
+        _ch0 = _ch[0] if isinstance(_ch, list) and _ch and isinstance(_ch[0], dict) else {}
+        msg = _ch0.get("message") if isinstance(_ch0.get("message"), dict) else {}
+        usage = _clean_usage(obj.get("usage"))
         rec = {
             "rid": rid, "group": group, "label": label, "status": status, "http": http, "error": err, "meta": meta or {},
             "ts_send": t_send - self.t0, "ts_first": t_end - self.t0, "ts_end": t_end - self.t0,
@@ -738,7 +780,7 @@ class RunCtx:
             "prompt_tokens": usage.get("prompt_tokens"), "completion_tokens": usage.get("completion_tokens"),
             "tokens_estimated": False, "decode_tps": None, "n_chunks": 0,
             "overall_tps": (usage.get("completion_tokens") / ((t_end - t_send))) if usage.get("completion_tokens") and t_end > t_send else None,
-            "finish_reason": ((obj or {}).get("choices") or [{}])[0].get("finish_reason"),
+            "finish_reason": _ch0.get("finish_reason"),
             "tool_calls": msg.get("tool_calls") or [], "text_len": len(msg.get("content") or ""), "bad_sse_lines": 0,
         }
         self._account(rec)
@@ -843,6 +885,25 @@ ACTIVE: Optional[Run] = None
 _STATIC_GPU: dict = {}
 
 
+_SECRET_FLAG = re.compile(r"(key|token|secret|passw|auth)", re.I)
+
+
+def _redacted_argv() -> list:
+    """argv is saved into every run file and served over the API: never persist secrets from it."""
+    out, redact_next = [], False
+    for a in sys.argv:
+        if redact_next:
+            out.append("***"); redact_next = False; continue
+        if a.startswith("-") and _SECRET_FLAG.search(a):
+            if "=" in a:
+                out.append(a.split("=", 1)[0] + "=***")
+            else:
+                out.append(a); redact_next = True
+            continue
+        out.append(a)
+    return out
+
+
 def env_snapshot() -> dict:
     global _STATIC_GPU
     if not _STATIC_GPU:
@@ -853,7 +914,7 @@ def env_snapshot() -> dict:
         except (OSError, subprocess.SubprocessError) as e:
             _STATIC_GPU = {"nvidia_smi": f"unavailable: {e}"}
     return {"python": sys.version.split()[0], "platform": platform.platform(), "httpx": httpx.__version__,
-            "argv": sys.argv, "cwd": os.getcwd(), **_STATIC_GPU}
+            "argv": _redacted_argv(), "cwd": os.getcwd(), **_STATIC_GPU}
 
 
 def quality_of(ctx: RunCtx, needs_requests: bool = True) -> dict:
@@ -913,38 +974,46 @@ async def execute(run: Run) -> None:
             lag_task.cancel()
         if wd_stop:
             wd_stop.set()
-    q = quality_of(ctx, needs_requests=run.test != "server_info")
-    result["quality"] = q
-    if not q["valid"] and run.status == "done":
-        result.setdefault("summary", []).insert(0, {
-            "level": "fail", "title": "Result INVALID: too many failed requests",
-            "detail": f"{q['n_failed']}/{q['n_requests']} requests failed ({q['failure_rate']:.1%}, budget {MAX_FAILURE_RATE:.0%}). "
-                      f"Reasons: {q['failure_reasons']}. Statistics below must not be trusted."})
-    if q["stalls_over_250ms"]:
-        result.setdefault("summary", []).append({
-            "level": "warn", "title": f"The lab's own event loop stalled {q['stalls_over_250ms']} time(s), worst {q['client_lag_ms']['max']:.0f} ms",
-            "detail": "Requests in flight during a stall have inflated timings that are not the server's fault. The event log has an 'event loop stalled' note at each one. "
-                      "Possible causes I cannot tell apart from here: a blocked disk write (for example antivirus scanning the lab_data folder), another heavy program, or the laptop pausing."})
-    if ctx.dropped["stalled"] or ctx.dropped["bunched"]:
-        result.setdefault("summary", []).insert(0, {
-            "level": "warn", "title": f"Discarded measurements: {ctx.dropped['stalled']} touched by a lab stall, {ctx.dropped['bunched']} streams with bunched chunk timing",
-            "detail": "Their timings reflect the lab freezing (or chunks being buffered before reaching it), not the server, so they were excluded from every statistic below. The remaining n is smaller: check 'valid/total runs' in the tables."})
-    lagp95 = q["client_lag_ms"]["p95"]
-    if lagp95 is not None and lagp95 > 35:  # Windows timers tick at ~15.6 ms, so ~15 ms is the floor there
-        result.setdefault("summary", []).append({
-            "level": "warn", "title": "Load generator was slow",
-            "detail": f"Client event-loop lag p95 = {lagp95:.1f} ms (about 15 ms is normal on Windows because of its timer tick). Timing of fast requests may be inflated by the lab itself, not the server."})
-    run.result = clean_json(result)
-    final = {"schema_version": SCHEMA_VERSION, "experiment_id": run.id, "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-             "test": run.test, "label": run.label, "status": run.status, "error": run.error, "params": run.params,
-             "cfg": public_cfg(), "env": env_snapshot(), "result": run.result, "n_events": len(run.bus.events) + 1}
     try:
-        await asyncio.to_thread(atomic_json_write, DATA_DIR / "runs" / f"{run.id}.json", final)
-    except OSError:
-        log.exception("could not save run")
-    run.bus.emit("run.end", status=run.status, error=run.error, result=run.result)
-    run.bus.close()
-    ACTIVE = None
+        q = quality_of(ctx, needs_requests=run.test != "server_info")
+        result["quality"] = q
+        if not q["valid"] and run.status == "done":
+            result.setdefault("summary", []).insert(0, {
+                "level": "fail", "title": "Result INVALID: too many failed requests",
+                "detail": f"{q['n_failed']}/{q['n_requests']} requests failed ({q['failure_rate']:.1%}, budget {MAX_FAILURE_RATE:.0%}). "
+                          f"Reasons: {q['failure_reasons']}. Statistics below must not be trusted."})
+        if q["stalls_over_250ms"]:
+            result.setdefault("summary", []).append({
+                "level": "warn", "title": f"The lab's own event loop stalled {q['stalls_over_250ms']} time(s), worst {q['client_lag_ms']['max']:.0f} ms",
+                "detail": "Requests in flight during a stall have inflated timings that are not the server's fault. The event log has an 'event loop stalled' note at each one. "
+                          "Possible causes I cannot tell apart from here: a blocked disk write (for example antivirus scanning the lab_data folder), another heavy program, or the laptop pausing."})
+        if ctx.dropped["stalled"] or ctx.dropped["bunched"]:
+            result.setdefault("summary", []).insert(0, {
+                "level": "warn", "title": f"Discarded measurements: {ctx.dropped['stalled']} touched by a lab stall, {ctx.dropped['bunched']} streams with bunched chunk timing",
+                "detail": "Their timings reflect the lab freezing (or chunks being buffered before reaching it), not the server, so they were excluded from every statistic below. The remaining n is smaller: check 'valid/total runs' in the tables."})
+        lagp95 = q["client_lag_ms"]["p95"]
+        if lagp95 is not None and lagp95 > 35:  # Windows timers tick at ~15.6 ms, so ~15 ms is the floor there
+            result.setdefault("summary", []).append({
+                "level": "warn", "title": "Load generator was slow",
+                "detail": f"Client event-loop lag p95 = {lagp95:.1f} ms (about 15 ms is normal on Windows because of its timer tick). Timing of fast requests may be inflated by the lab itself, not the server."})
+        run.result = clean_json(result)
+        final = {"schema_version": SCHEMA_VERSION, "experiment_id": run.id, "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                 "test": run.test, "label": run.label, "status": run.status, "error": run.error, "params": run.params,
+                 "cfg": public_cfg(), "env": env_snapshot(), "result": run.result, "n_events": len(run.bus.events) + 1}
+        try:
+            await asyncio.to_thread(atomic_json_write, DATA_DIR / "runs" / f"{run.id}.json", final)
+        except OSError:
+            log.exception("could not save run")
+    except Exception as e:  # noqa: BLE001
+        log.exception("run finalisation failed")
+        if run.status == "done":
+            run.status = "failed"
+        run.error = run.error or f"finalisation failed: {type(e).__name__}: {e}"
+        run.result = run.result or clean_json({"summary": [{"level": "fail", "title": "Lab could not finalise this run", "detail": run.error}]})
+    finally:
+        run.bus.emit("run.end", status=run.status, error=run.error, result=run.result)
+        run.bus.close()
+        ACTIVE = None
 
 
 def load_run_file(run_id: str) -> dict:
@@ -1007,8 +1076,27 @@ def cap_summary(e: dict) -> dict:
 HOP_HEADERS = {"host", "content-length", "connection", "accept-encoding", "transfer-encoding", "keep-alive", "upgrade"}
 
 
-def _finish_capture(entry: dict, acc: StreamAcc, raw: bytes, is_sse: bool, t0: float, t_first: Optional[float],
+def _finish_capture(entry: dict, acc: "StreamAcc", raw: bytes, is_sse: bool, t0: float, t_first: Optional[float],
                     t_fb: Optional[float], error: Optional[str]) -> None:
+    """Never lets a malformed upstream body leave the in-flight counter or the entry stuck."""
+    try:
+        _finish_capture_inner(entry, acc, raw, is_sse, t0, t_first, t_fb, error)
+    except Exception as e:  # noqa: BLE001
+        log.exception("capture bookkeeping failed")
+        if not entry.get("done"):
+            entry["resp"] = entry.get("resp") or {"error": f"capture failed: {type(e).__name__}: {e}"}
+            entry["done"] = True
+            entry["status"] = "error"
+            CAP_STATE["active"] = max(0, CAP_STATE["active"] - 1)
+            CAP_STATE["last_end"] = time.perf_counter()
+            try:
+                cap_publish("done", entry)
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def _finish_capture_inner(entry: dict, acc: "StreamAcc", raw: bytes, is_sse: bool, t0: float, t_first: Optional[float],
+                          t_fb: Optional[float], error: Optional[str]) -> None:
     t_end = time.perf_counter()
     resp: dict[str, Any] = {"error": error}
     text, native, usage, finish = "", [], None, None
@@ -1017,16 +1105,24 @@ def _finish_capture(entry: dict, acc: StreamAcc, raw: bytes, is_sse: bool, t0: f
     elif raw:
         try:
             obj = json.loads(raw)
-            ch = (obj.get("choices") or [{}])[0]
-            msg = ch.get("message") or {}
-            text = msg.get("content") or ch.get("text") or ""
-            native, usage, finish = msg.get("tool_calls") or [], obj.get("usage"), ch.get("finish_reason")
-            if error is None and "error" in obj:
-                resp["error"] = json.dumps(obj["error"])[:500]
+            if not isinstance(obj, dict):
+                # e.g. /metrics-style JSON lists, null, strings: keep the raw text, skip chat parsing
+                text = raw.decode("utf-8", "replace")[:2000]
+            else:
+                _c = obj.get("choices")
+                ch = _c[0] if isinstance(_c, list) and _c and isinstance(_c[0], dict) else {}
+                msg = ch.get("message") if isinstance(ch.get("message"), dict) else {}
+                _t = msg.get("content") or ch.get("text") or ""
+                text = _t if isinstance(_t, str) else ""
+                _n = msg.get("tool_calls")
+                native, usage, finish = (_n if isinstance(_n, list) else []), obj.get("usage"), ch.get("finish_reason")
+                if error is None and "error" in obj:
+                    resp["error"] = json.dumps(obj["error"])[:500]
         except ValueError:
             text = raw.decode("utf-8", "replace")[:2000]
+    usage = usage if is_sse else _clean_usage(usage)
     usage = usage or {}
-    ct = usage.get("completion_tokens")
+    ct = _num(usage.get("completion_tokens"))
     rate = None
     if is_sse and ct and ct >= 16 and t_first and acc.chunk_t and acc.chunk_t[-1] > t_first:
         rate = (ct - 1) / (acc.chunk_t[-1] - t_first)
@@ -1043,8 +1139,9 @@ def _finish_capture(entry: dict, acc: StreamAcc, raw: bytes, is_sse: bool, t0: f
     })
     entry["resp"] = resp
     entry["done"] = True
-    entry["status"] = "error" if error else "ok"
-    CAP_STATE["active"] -= 1
+    http = entry.get("http")
+    entry["status"] = "error" if (error or resp.get("error") or (isinstance(http, int) and http >= 400)) else "ok"
+    CAP_STATE["active"] = max(0, CAP_STATE["active"] - 1)
     CAP_STATE["last_end"] = t_end
     CAP_STATE["last_prompt_tokens"] = usage.get("prompt_tokens")
     cap_publish("done", entry)
@@ -1068,6 +1165,13 @@ async def get_config() -> dict:
 @router.post("/api/lab/config")
 async def set_config(request: Request) -> dict:
     data = await request.json()
+    if not isinstance(data, dict):
+        raise HTTPException(400, "config body must be a JSON object")
+    for k in ("base_url", "upstream", "model", "container", "label", "extra_body"):
+        if k in data and data[k] is not None and not isinstance(data[k], str):
+            raise HTTPException(400, f"{k} must be a string")
+    if data.get("container") and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", data["container"]):
+        raise HTTPException(400, "container must be a plain docker container name")
     previous = dict(CFG)
     for k in CFG:
         if k in data and (k != "api_key" or data[k] != "__keep__"):
@@ -1121,6 +1225,10 @@ async def start_run(request: Request) -> dict:
     except LabError as e:
         raise HTTPException(400, str(e))
     run = Run(spec["id"], params, (data.get("label") or CFG.get("label") or "").strip())
+    # runs are persisted to disk; keep only the most recent finished ones in memory
+    finished = [k for k, v in RUNS.items() if v.status not in ("queued", "running")]
+    for k in finished[:-20]:
+        RUNS.pop(k, None)
     RUNS[run.id] = run
     ACTIVE = run
     run.task = asyncio.create_task(execute(run))
@@ -1140,6 +1248,8 @@ async def list_runs() -> list:
             d = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
+        if not isinstance(d, dict) or not isinstance(d.get("experiment_id"), str) or "test" not in d:
+            continue  # a stray or hand-edited file must not 500 the whole history list
         if d.get("experiment_id") in seen:
             continue
         out.append({"id": d["experiment_id"], "test": d["test"], "label": d.get("label"), "status": d.get("status"),
@@ -1335,6 +1445,7 @@ async def capture_proxy(path: str, request: Request) -> Response:
 
     async def gen():
         acc, buf, raw = StreamAcc(), "", bytearray()
+        dec = codecs.getincrementaldecoder("utf-8")("replace")  # a multibyte char can straddle two network chunks
         t_first = t_fb = None
         error = None
         try:
@@ -1343,7 +1454,7 @@ async def capture_proxy(path: str, request: Request) -> Response:
                     t_fb = time.perf_counter()
                 yield chunk
                 if is_sse:
-                    buf += chunk.decode("utf-8", "replace")
+                    buf += dec.decode(chunk)
                     while "\n" in buf:
                         line, buf = buf.split("\n", 1)
                         before = len(acc.chunk_t)

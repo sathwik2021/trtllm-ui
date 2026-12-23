@@ -24,6 +24,7 @@ _KV_DTYPE_BYTES = {
     "int8": 1.0,
     "fp8": 1.0,
     "fp4": 0.5,
+    "nvfp4": 0.5,  # the value the probed 1.3.0rc22 --kv_cache_dtype enum actually offers
 }
 
 # Fixed overhead multiplier on top of raw weight size, covering CUDA context,
@@ -76,7 +77,8 @@ def estimate(
 
     method = "fallback"
     if num_layers and hidden_size and num_heads and num_kv_heads:
-        head_dim = hidden_size / num_heads
+        # Many models (e.g. Qwen3) set head_dim explicitly and it is NOT hidden/heads.
+        head_dim = config.get("head_dim") or (hidden_size / num_heads)
         # 2x for K and V, per layer, per KV head, per position, per batch item.
         kv_bytes = 2 * num_layers * num_kv_heads * head_dim * kv_bytes_per_elem * seq_positions * batch
         kv_cache_mb = kv_bytes / (1024 * 1024)
@@ -87,6 +89,12 @@ def estimate(
             "falling back to a coarse weights-fraction KV estimate, wider error margin than usual"
         )
         kv_cache_mb = weights_mb * _KV_FALLBACK_FRACTION * batch * (seq_positions / max(context_len, 1))
+
+    notes.append(
+        "TensorRT-LLM sizes its KV-cache pool from FREE GPU memory (free_gpu_memory_fraction), "
+        "not from batch*seq, so real usage is usually far above this per-request estimate. "
+        "On the reference setup the pool was 1.12 GiB (42,016 tokens) while this estimate was tens of MB."
+    )
 
     total_mb = weights_mb + kv_cache_mb
     return {

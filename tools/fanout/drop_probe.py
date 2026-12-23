@@ -10,7 +10,19 @@ Conditions (declared before running):
   off     4            20         same, concurrent
 
 A drop = a result whose error mentions RemoteProtocolError (or ConnectError).
-Engine liveness is probed before and after.
+
+Validity rules (added after review):
+  * Engine liveness is probed before the run, after EVERY condition, and at the end.
+    If the engine stops answering, the run stops immediately and that condition
+    is marked invalid: a dead engine makes every later request fail with
+    ConnectError, which would otherwise be counted as keep-alive "drops".
+  * Condition order is counterbalanced (on, off, off, on) so a drift or a
+    degrading server does not land entirely on one arm; each label's counts are
+    summed over its passes. Use --order fixed for the old on-then-off order.
+  * Each condition uses a unique first line, so no condition can reuse another's
+    cached prompt prefix.
+  * The token-admission gate stays at its default unless --no-token-gate is passed.
+  * Exit code is non-zero if the engine failed any liveness probe.
 """
 
 from __future__ import annotations
@@ -20,6 +32,7 @@ import asyncio
 import json
 import sys
 import time
+import uuid
 from pathlib import Path
 
 import httpx
@@ -68,9 +81,17 @@ def main(argv=None) -> int:
     parser.add_argument("--root", default=str(REPO))
     parser.add_argument("--requests", type=int, default=20)
     parser.add_argument("--concurrency", type=int, nargs="+", default=[1, 4])
+    parser.add_argument("--order", choices=["abba", "fixed"], default="abba",
+                        help="abba = on,off,off,on passes (counterbalanced); fixed = on then off (old behaviour)")
+    parser.add_argument("--no-token-gate", action="store_true",
+                        help="disable the in-flight token admission gate (UNSAFE on a small GPU)")
     parser.add_argument("--max-tokens", type=int, default=64)
     parser.add_argument("--json-out", default=str(DEFAULT_OUT))
     args = parser.parse_args(argv)
+    if not (1 <= args.requests <= 200):
+        parser.error("--requests must be between 1 and 200")
+    if any(c < 1 or c > 16 for c in args.concurrency):
+        parser.error("--concurrency values must be between 1 and 16")
 
     from tools.fanout import core
 
@@ -98,10 +119,17 @@ def main(argv=None) -> int:
     print("[probe] pre: %s" % payload["pre_probe"])
     if payload["pre_probe"]["status"] != 200:
         print("[probe] engine not ready - aborting")
+        Path(args.json_out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.json_out).write_text(json.dumps(payload, indent=2), encoding="utf-8")
         return 1
 
-    for keepalive in (True, False):
+    passes = [True, False, False, True] if args.order == "abba" else [True, False]
+    payload["params"]["order"] = args.order
+    payload["params"]["token_gate"] = not args.no_token_gate
+    engine_died = False
+    for pass_no, keepalive in enumerate(passes):
+        if engine_died:
+            break
         for concurrency in args.concurrency:
             label = "keepalive=%s c=%d" % ("on" if keepalive else "off", concurrency)
             started = time.perf_counter()
@@ -114,7 +142,8 @@ def main(argv=None) -> int:
                     model=MODEL,
                     max_tokens=args.max_tokens,
                     max_concurrency=concurrency,
-                    max_inflight_tokens=1000000,
+                    max_inflight_tokens=(1000000 if args.no_token_gate else core.DEFAULT_MAX_INFLIGHT_TOKENS),
+                    prompt_prefix="Run ID: %s" % uuid.uuid4().hex[:12],
                     no_keepalive=not keepalive,
                     retries=0,
                     # probe asks for 20 files; default max_paths is 16
@@ -136,8 +165,13 @@ def main(argv=None) -> int:
             drops = [e for e in errors
                      if "RemoteProtocolError" in e["error"]
                      or "ConnectError" in e["error"]]
+            liveness = asyncio.run(probe_engine(args.base_url))
+            died = liveness["status"] != 200
             entry = {
                 "label": label,
+                "pass": pass_no,
+                "engine_alive_after": not died,
+                "valid": not died,
                 "keepalive": keepalive,
                 "concurrency": concurrency,
                 "n": len(bundle["results"]),
@@ -149,18 +183,38 @@ def main(argv=None) -> int:
                 "all_errors": errors,
             }
             payload["conditions"].append(entry)
-            print("[probe] %-22s ok=%d err=%d drops=%d wall=%.1fs"
-                  % (label, entry["n_ok"], entry["n_error"], entry["n_drops"], wall))
+            print("[probe] %-22s pass=%d ok=%d err=%d drops=%d wall=%.1fs%s"
+                  % (label, pass_no, entry["n_ok"], entry["n_error"], entry["n_drops"], wall,
+                     "  ** ENGINE DEAD AFTER THIS CONDITION: result INVALID, stopping **" if died else ""))
             for drop in drops:
                 print("        drop: %s -> %s" % (drop["path"], drop["error"][:90]))
+            if died:
+                engine_died = True
+                break
+
+    # aggregate valid conditions per label (summed over passes); invalid ones are excluded
+    agg: dict[str, dict] = {}
+    for c in payload["conditions"]:
+        if not c["valid"]:
+            continue
+        a = agg.setdefault(c["label"], {"n": 0, "n_drops": 0, "passes": 0})
+        a["n"] += c["n"]; a["n_drops"] += c["n_drops"]; a["passes"] += 1
+    for a in agg.values():
+        a["drop_rate"] = round(a["n_drops"] / a["n"], 4) if a["n"] else None
+    payload["aggregate_valid_only"] = agg
+    payload["engine_died"] = engine_died
+    for label, a in agg.items():
+        print("[probe] TOTAL %-22s drops=%d/%d (%.1f%%) over %d pass(es)"
+              % (label, a["n_drops"], a["n"], 100 * (a["drop_rate"] or 0), a["passes"]))
 
     payload["post_probe"] = asyncio.run(probe_engine(args.base_url))
     print("[probe] post: %s" % payload["post_probe"])
+    post_ok = payload["post_probe"]["status"] == 200
 
     Path(args.json_out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.json_out).write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print("[probe] json: %s" % args.json_out)
-    return 0
+    return 0 if (post_ok and not engine_died) else 3
 
 
 if __name__ == "__main__":

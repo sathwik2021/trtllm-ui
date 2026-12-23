@@ -11,6 +11,7 @@ import asyncio
 import httpx
 from fastapi import HTTPException, Request
 from fastapi.responses import StreamingResponse
+from starlette.background import BackgroundTask
 
 from . import deployment_manager, request_tracker
 
@@ -54,7 +55,7 @@ async def forward(deployment_id: str, path: str, request: Request):
     if not port:
         raise HTTPException(503, f"deployment '{deployment_id}' has no known port")
 
-    upstream_url = f"http://127.0.0.1:{port}/{path}"
+    upstream_url = f"http://{deployment_manager.local_host(record)}:{port}/{path}"
     client_ip = request.client.host if request.client else "unknown"
     body = await request.body()
     forward_headers = {k: v for k, v in request.headers.items() if k.lower() not in _DROP_REQUEST_HEADERS}
@@ -65,31 +66,54 @@ async def forward(deployment_id: str, path: str, request: Request):
 
     request_tracker.start_request(client_ip)
     client = httpx.AsyncClient(timeout=httpx.Timeout(300.0, connect=10.0))
+    released = False
+
+    def _release_count() -> None:
+        # idempotent: the count must drop exactly once per request, whichever
+        # path (error, cancel, generator finally, response background task) runs first
+        nonlocal released
+        if not released:
+            released = True
+            request_tracker.end_request(client_ip)
+
     try:
         upstream_req = client.build_request(
             request.method, upstream_url, content=body, headers=forward_headers, params=request.query_params,
         )
         upstream_resp = await client.send(upstream_req, stream=True)
-    except httpx.ConnectError as exc:
-        request_tracker.end_request(client_ip)
-        await client.aclose()
-        raise HTTPException(502, f"could not reach deployment on port {port}: {exc}")
-    except Exception as exc:
-        request_tracker.end_request(client_ip)
-        await client.aclose()
-        raise HTTPException(502, f"proxy error: {exc}")
+    except BaseException as exc:  # includes asyncio.CancelledError (client went away mid-send)
+        _release_count()
+        try:
+            await asyncio.shield(client.aclose())
+        except BaseException:
+            pass
+        if isinstance(exc, httpx.ConnectError):
+            raise HTTPException(502, f"could not reach deployment on port {port}: {exc}")
+        if isinstance(exc, Exception):
+            raise HTTPException(502, f"proxy error: {exc}")
+        raise
+
+    async def _close_upstream() -> None:
+        try:
+            await upstream_resp.aclose()
+        finally:
+            try:
+                await client.aclose()
+            finally:
+                _release_count()
 
     async def stream_and_cleanup():
         try:
             async for chunk in upstream_resp.aiter_raw():
                 yield chunk
         finally:
-            await upstream_resp.aclose()
-            await client.aclose()
-            request_tracker.end_request(client_ip)
+            await _close_upstream()
 
     response_headers = {
         k: v for k, v in upstream_resp.headers.items()
         if k.lower() not in ("content-encoding", "content-length", "transfer-encoding", "connection")
     }
-    return StreamingResponse(stream_and_cleanup(), status_code=upstream_resp.status_code, headers=response_headers)
+    # background= is a second release path for a response that is torn down
+    # before its body generator ever starts; _release_count is idempotent.
+    return StreamingResponse(stream_and_cleanup(), status_code=upstream_resp.status_code,
+                             headers=response_headers, background=BackgroundTask(_close_upstream))

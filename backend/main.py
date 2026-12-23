@@ -134,6 +134,8 @@ def api_stop(deployment_id: str):
         return deployment_manager.get_status(deployment_id)
     except KeyError:
         raise HTTPException(404, "deployment not found")
+    except RuntimeError as exc:
+        raise HTTPException(500, f"stop failed: {exc}")
 
 
 @app.get("/api/deployments/{deployment_id}/generated-command")

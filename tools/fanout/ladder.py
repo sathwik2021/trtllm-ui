@@ -42,9 +42,13 @@ def build_prompt(tokenizer, tokens: int, index: int) -> tuple[str, int]:
     almost nothing. The real incident had eight different files.
     """
     word = "the"
+    # The unique tag is at the START and includes the rung size: prefix caching
+    # matches from the first token, so a rung must not share any leading text
+    # with another rung (or a larger rung would reuse the smaller rung's KV
+    # blocks and understate the real prefill cost).
     base = (
-        "Document %d for this rung. Subject line number %d. "
-        "Corpus identifier %d.\n" % (index, index, index)
+        "Rung %d tokens, document %d. Subject line number %d. "
+        "Corpus identifier %d-%d.\n" % (tokens, index, index, tokens, index)
     )
     filler = (word + " ") * (tokens + 8)
     text = base + filler

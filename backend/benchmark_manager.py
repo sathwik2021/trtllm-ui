@@ -104,11 +104,13 @@ def _one_request(base_url: str, model: str, prompt: str, max_tokens: int, timeou
         with urlopen(req, timeout=timeout) as r:
             body = json.loads(r.read().decode("utf-8"))
         latency = time.monotonic() - start
-        usage = body.get("usage", {}) or {}
+        usage = (body.get("usage") if isinstance(body, dict) else None) or {}
+        ct = usage.get("completion_tokens") if isinstance(usage, dict) else None
         return {
             "latency_s": latency,
-            "completion_tokens": usage.get("completion_tokens"),
-            "prompt_tokens": usage.get("prompt_tokens"),
+            "completion_tokens": ct if isinstance(ct, (int, float)) else None,
+            "prompt_tokens": usage.get("prompt_tokens") if isinstance(usage, dict) else None,
+            "no_usage": not isinstance(ct, (int, float)),
             "error": None,
         }
     except Exception as exc:
@@ -145,6 +147,7 @@ def run_benchmark(
     prompt: str | None = None,
     request_timeout: float = 120.0,
     benchmark_id: str | None = None,
+    warmup_requests: int = 0,
 ) -> dict[str, Any]:
     """Blocking. Run request_count requests, `concurrency` at a time,
     against a live deployment's /v1/chat/completions. Intended to be
@@ -156,6 +159,12 @@ def run_benchmark(
     prompt = prompt or DEFAULT_PROMPT
     request_count = max(1, request_count)
     concurrency = max(1, concurrency)
+
+    # Optional discarded warm-up: the first request after a fresh deploy is
+    # several times slower (cold start). Default 0 keeps existing numbers
+    # comparable; pass >0 to exclude cold-start from the measurement.
+    for _ in range(max(0, warmup_requests)):
+        _one_request(base_url, served_model_name, prompt, min(max_tokens, 16), request_timeout)
 
     gpu_samples: list[dict[str, Any]] = []
     stop_polling = threading.Event()
@@ -189,6 +198,30 @@ def run_benchmark(
     errors = [r["error"] for r in results if r["error"]]
     latencies = [r["latency_s"] for r in ok]
     total_completion_tokens = sum(r["completion_tokens"] for r in ok if r["completion_tokens"])
+    no_usage = [r for r in ok if r.get("no_usage")]
+    failed_latencies = [r["latency_s"] for r in results if r["error"]]
+
+    warnings: list[str] = []
+    if not ok:
+        status = "error"
+        warnings.append("every request failed; throughput and latency below are not measurements")
+    elif errors:
+        status = "partial"
+        warnings.append(
+            f"{len(errors)}/{len(results)} requests failed. Latency percentiles cover successful requests only, "
+            "but wall_time_s still includes the time spent on failures, so throughput is deflated."
+        )
+    else:
+        status = "ok"
+    if no_usage:
+        warnings.append(
+            f"{len(no_usage)} successful responses had no usage.completion_tokens and count as 0 tokens; "
+            "throughput is understated (is the server returning usage?)"
+        )
+    if len(ok) < 20:
+        warnings.append(f"p95 is computed from only {len(ok)} successful samples; below ~20 it is close to the maximum")
+    if warmup_requests <= 0:
+        warnings.append("no warm-up request: the first request after a fresh deploy includes cold-start time")
 
     def _numeric(key: str) -> list[float]:
         vals = []
@@ -216,6 +249,13 @@ def run_benchmark(
         "wall_time_s": wall_time_s,
         "requests_ok": len(ok),
         "requests_failed": len(errors),
+        "requests_no_usage": len(no_usage),
+        "status": status,
+        "warnings": warnings,
+        "failed_latency_s": {
+            "avg": statistics.mean(failed_latencies) if failed_latencies else None,
+            "max": max(failed_latencies) if failed_latencies else None,
+        },
         # Capped: this is a diagnostic sample, not a full error log --
         # storing unbounded error text for a large failed batch would
         # bloat the saved result file for no added diagnostic value.
@@ -304,7 +344,13 @@ def start_benchmark_job(settings: AppSettings, **kwargs: Any) -> dict[str, Any]:
             report = run_benchmark(benchmark_id=benchmark_id, **kwargs)
             save_result(settings, report)
             with _job_lock:
-                _current_job = {"id": benchmark_id, "status": "done", "started_at": _current_job["started_at"]}
+                if report.get("status") == "error":
+                    # saved for inspection, but not reported as a successful run
+                    _current_job = {"id": benchmark_id, "status": "error",
+                                    "error": "every request failed (see saved report)",
+                                    "started_at": _current_job["started_at"]}
+                else:
+                    _current_job = {"id": benchmark_id, "status": "done", "started_at": _current_job["started_at"]}
         except Exception as exc:
             with _job_lock:
                 _current_job = {

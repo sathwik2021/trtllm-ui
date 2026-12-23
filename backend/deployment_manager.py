@@ -173,6 +173,42 @@ def _flag_name(key: str) -> str:
     return key if key.startswith("--") else f"--{key}"
 
 
+# Flags that load or execute code from the model directory. They are gated
+# behind unsafe_ack when set directly; the same flags must not be reachable
+# through the free-form extra_flags dict either.
+_UNSAFE_FLAG_KEYS = frozenset({"trust_remote_code", "custom_module_dirs"})
+
+
+def _unsafe_extra_flags(extra_flags: dict[str, Any]) -> list[str]:
+    bad = []
+    for key, value in (extra_flags or {}).items():
+        norm = key.lstrip("-").replace("-", "_").lower()
+        if norm in _UNSAFE_FLAG_KEYS and value not in (None, "", False):
+            bad.append(key)
+    return bad
+
+
+def local_host(record_or_config: dict[str, Any] | None) -> str:
+    """Host to use when THIS machine talks to a deployment's published port.
+
+    Docker binds the port on publish_host. If that is a specific interface
+    address (not 0.0.0.0 / loopback), 127.0.0.1 is NOT listening, so health
+    checks, the proxy and benchmarks must use that address instead.
+    """
+    cfg = (record_or_config or {}).get("config", record_or_config) or {}
+    host = (cfg.get("publish_host") or "127.0.0.1") if isinstance(cfg, dict) else "127.0.0.1"
+    return "127.0.0.1" if host in ("0.0.0.0", "", "localhost", "::") else host
+
+
+# Containers in these states do not hold their published port.
+_PORT_RELEASED = frozenset({"stopped", "not-found", "exited"})
+
+
+def _occupied_ports(exclude_id: str) -> dict[str, int]:
+    return {did: d["port"] for did, d in _deployments.items()
+            if did != exclude_id and d.get("status") not in _PORT_RELEASED and d.get("port")}
+
+
 def build_command(settings: AppSettings, config: DeploymentConfig, deployment_id: str | None = None) -> tuple[list[str], list[str]]:
     get_model(settings, config.model_name)
     deployment_id = deployment_id or _slugify(config.name or config.model_name)
@@ -184,14 +220,15 @@ def build_command(settings: AppSettings, config: DeploymentConfig, deployment_id
         # Exclude this same deployment_id's own (possibly stale) record from
         # the collision check -- e.g. a previous container with this name was
         # removed outside the app, but the in-memory record wasn't cleared.
-        occupied = {did: d["port"] for did, d in _deployments.items() if did != deployment_id}
+        occupied = _occupied_ports(deployment_id)
     if config.port in occupied.values() or not _port_free(config.port):
         raise ValueError(f"port {config.port} is already in use")
 
     if config.tensor_parallel_size < 1 or config.pipeline_parallel_size < 1 or config.context_parallel_size < 1 or config.moe_expert_parallel_size < 1:
         raise ValueError("parallelism values must be >= 1")
 
-    if (config.trust_remote_code or config.custom_module_dirs) and config.unsafe_ack != "ENABLE UNSAFE":
+    if (config.trust_remote_code or config.custom_module_dirs or _unsafe_extra_flags(config.extra_flags)) \
+            and config.unsafe_ack != "ENABLE UNSAFE":
         raise ValueError('Unsafe flags require unsafe_ack == "ENABLE UNSAFE"')
 
     manifest_for_gate = cached_manifest(settings)
@@ -309,7 +346,7 @@ def _watch(deployment_id: str, port: int) -> None:
             _deployments[deployment_id]["reason"] = "container exited during startup"
             return
         try:
-            with urlopen(f"http://127.0.0.1:{port}/v1/models", timeout=2) as r:
+            with urlopen(f"http://{local_host(_deployments[deployment_id])}:{port}/v1/models", timeout=2) as r:
                 if r.status == 200:
                     _deployments[deployment_id]["status"] = "ready"
                     _deployments[deployment_id].pop("reason", None)
@@ -398,6 +435,74 @@ def start_container(deployment_id: str, container_name: str, port: int | None, c
     return record
 
 
+_CMP_KEYS = ("max_seq_len", "max_batch_size", "kv_cache_dtype", "free_gpu_memory_fraction",
+             "served_model_name", "port", "backend", "tensor_parallel_size",
+             "pipeline_parallel_size", "context_parallel_size", "moe_expert_parallel_size",
+             "gpus_per_node")
+
+
+def _config_diff(info: dict[str, Any] | None, config: DeploymentConfig) -> list[str]:
+    """Which requested settings differ from the EXISTING container's launch args.
+
+    start_deployment reuses a container that already exists under the derived
+    name (docker start / already running). That container keeps the args it
+    was created with, so a different requested config is NOT applied. This
+    reports the differences so the caller can say so instead of pretending.
+    """
+    cmd = ((info or {}).get("Config", {}) or {}).get("Cmd") or []
+    actual: dict[str, Any] = {}
+    i = 0
+    while i < len(cmd):
+        tok = cmd[i]
+        if isinstance(tok, str) and tok.startswith("--"):
+            key = tok.lstrip("-")
+            if i + 1 < len(cmd) and not str(cmd[i + 1]).startswith("--"):
+                actual[key] = str(cmd[i + 1]); i += 2
+            else:
+                actual[key] = True; i += 1
+        else:
+            i += 1
+    diffs: list[str] = []
+    wanted = config.model_dump()
+    wanted["served_model_name"] = config.served_model_name or config.model_name
+    defaults = {"tensor_parallel_size": "1", "pipeline_parallel_size": "1",
+                "context_parallel_size": "1", "moe_expert_parallel_size": "1"}
+    for key in _CMP_KEYS:
+        want = wanted.get(key)
+        have = actual.get(key, defaults.get(key))
+        if want is None:
+            continue
+        if str(want) != str(have):
+            diffs.append(f"{key}: requested {want}, container has {have}")
+    for key, value in (config.extra_flags or {}).items():
+        norm = key.lstrip("-")
+        if value in (None, "", False):
+            continue
+        have = actual.get(norm)
+        if have is None or (value is not True and str(value) != str(have)):
+            diffs.append(f"{norm}: requested {value}, container has {have}")
+    if config.extra_llm_api_options and "config" not in actual:
+        diffs.append("extra_llm_api_options: requested, container has no --config")
+    return diffs
+
+
+def _actual_config(info: dict[str, Any] | None, config: DeploymentConfig) -> dict[str, Any]:
+    """Config of the container that really exists. served_model_name falls back
+    to the requested/default name only when the container's own args do not
+    carry one, so consumers (benchmarks) never see None."""
+    cfg = _reconstruct_config(info)
+    cfg["served_model_name"] = cfg.get("served_model_name") or config.served_model_name or config.model_name
+    return cfg
+
+
+def _reuse_note(container_name: str, diffs: list[str]) -> str:
+    if not diffs:
+        return f"Container '{container_name}' already existed -- reused it (requested settings match its launch args)."
+    return (f"Container '{container_name}' already existed and was REUSED: the requested config was "
+            f"NOT applied ({'; '.join(diffs[:6])}). To apply it, remove the container first "
+            f"(docker rm -f {container_name}) or deploy under a different name.")
+
+
 def start_deployment(settings: AppSettings, config: DeploymentConfig) -> dict[str, Any]:
     """Orchestrator implementing create / start / reuse:
 
@@ -415,6 +520,7 @@ def start_deployment(settings: AppSettings, config: DeploymentConfig) -> dict[st
         return create_container(settings, config)
 
     state = info.get("State", {})
+    diffs = _config_diff(info, config)
     if state.get("Running"):
         port = _extract_port(info)
         with _lock:
@@ -423,7 +529,8 @@ def start_deployment(settings: AppSettings, config: DeploymentConfig) -> dict[st
                 record = {
                     "deployment_id": deployment_id,
                     "container_name": container_name,
-                    "config": _effective_config_dict(config),
+                    # what the container ACTUALLY runs, not what was requested
+                    "config": _actual_config(info, config),
                     "port": port,
                     "status": "running",
                     "warnings": [],
@@ -432,13 +539,24 @@ def start_deployment(settings: AppSettings, config: DeploymentConfig) -> dict[st
                 _deployments[deployment_id] = record
             reused = dict(record)
         reused["status"] = "running"
+        reused["config_applied"] = not diffs
         reused["warnings"] = list(reused.get("warnings", [])) + [
-            f"Container '{container_name}' was already running -- reused it instead of creating a new one."
+            f"Container '{container_name}' was already running -- reused it instead of creating a new one.",
+            _reuse_note(container_name, diffs),
         ]
         return reused
 
     port = _extract_port(info) or config.port
-    return start_container(deployment_id, container_name, port, _effective_config_dict(config))
+    rec = start_container(deployment_id, container_name, port, _actual_config(info, config))
+    rec["config_applied"] = not diffs
+    rec["warnings"] = list(rec.get("warnings", [])) + [_reuse_note(container_name, diffs)]
+    return rec
+
+
+# True when the startup reconcile could not reach docker (cold-boot race).
+# list_deployments() retries once per call while this is set, so containers
+# that came up after the retry window still appear without a lookup by id.
+_reconcile_failed = False
 
 
 def reconcile(retries: int = 3, retry_delay: float = 3.0) -> None:
@@ -460,8 +578,11 @@ def reconcile(retries: int = 3, retry_delay: float = 3.0) -> None:
             break
         if attempt < retries - 1:
             time.sleep(retry_delay)
+    global _reconcile_failed
     if p is None or p.returncode != 0:
+        _reconcile_failed = True
         return
+    _reconcile_failed = False
 
     for line in p.stdout.splitlines():
         try:
@@ -564,7 +685,7 @@ def get_status(deployment_id: str) -> dict[str, Any]:
         # with no stale reason attached, rather than a permanently
         # confusing "running" + leftover timeout message.
         try:
-            with urlopen(f"http://127.0.0.1:{record['port']}/v1/models", timeout=2) as r:
+            with urlopen(f"http://{local_host(record)}:{record['port']}/v1/models", timeout=2) as r:
                 record["status"] = "ready" if r.status == 200 else "running"
         except Exception:
             record["status"] = "running"
@@ -583,6 +704,8 @@ def get_record_fast(deployment_id: str) -> dict[str, Any] | None:
 
 
 def list_deployments() -> list[dict[str, Any]]:
+    if _reconcile_failed:
+        reconcile(retries=1, retry_delay=0.0)
     with _lock:
         ids = list(_deployments)
     return [get_status(i) for i in ids]
@@ -591,8 +714,12 @@ def list_deployments() -> list[dict[str, Any]]:
 def stop_deployment(deployment_id: str) -> None:
     record = get_status(deployment_id)
     name = record["container_name"]
-    subprocess.run(["docker", "stop", name], capture_output=True, text=True, check=False)
-    subprocess.run(["docker", "rm", name], capture_output=True, text=True, check=False)
+    stop = subprocess.run(["docker", "stop", name], capture_output=True, text=True, check=False)
+    rm = subprocess.run(["docker", "rm", name], capture_output=True, text=True, check=False)
+    gone = "no such container" in ((stop.stderr or "") + (rm.stderr or "")).lower()
+    if rm.returncode != 0 and not gone:
+        # do not claim "stopped" when docker says otherwise
+        raise RuntimeError((rm.stderr or stop.stderr or "docker stop/rm failed").strip())
     record["status"] = "stopped"
 
 
@@ -675,8 +802,10 @@ def preflight(settings: AppSettings, config: DeploymentConfig) -> dict[str, Any]
                 f"'{config.kv_cache_dtype}' {'is supported' if ok else 'is not in supported options'}: {kv_options}")
 
         parallel_max = parsed.get("parallel_max")
-        requested = max(config.tensor_parallel_size, config.pipeline_parallel_size,
-                         config.context_parallel_size, config.moe_expert_parallel_size)
+        # world size = tp * pp * cp (moe expert parallelism subdivides tp, it
+        # does not add GPUs). max() accepted tp=2,pp=2 on 2 GPUs; it needs 4.
+        requested = (config.tensor_parallel_size * config.pipeline_parallel_size
+                     * config.context_parallel_size)
         if parallel_max is not None and requested > 1:
             ok = requested <= parallel_max
             add("parallelism", "pass" if ok else "fail",
@@ -694,7 +823,7 @@ def preflight(settings: AppSettings, config: DeploymentConfig) -> dict[str, Any]
         # deployment's OWN port as a collision against itself.
         existing = _rehydrate_if_missing(deployment_id)
     with _lock:
-        occupied = {did: d["port"] for did, d in _deployments.items() if did != deployment_id}
+        occupied = _occupied_ports(deployment_id)
     if existing is not None and existing.get("port") == config.port:
         # This exact deployment already owns this port -- deploying will
         # hit the reuse path (docker start on the existing container, or

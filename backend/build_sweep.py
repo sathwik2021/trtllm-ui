@@ -208,6 +208,11 @@ def stop_existing(deployment_id: str) -> None:
 def deploy_variant(model_name: str, port: int, variant_config: dict) -> str:
     body = {"model_name": model_name, "port": port, **variant_config}
     result = _http_json("POST", "/api/deployments", body, timeout=60)
+    if result.get("config_applied") is False:
+        # An old container with this name was reused, so this variant's config
+        # is NOT what would be benchmarked. Never measure under the wrong label.
+        raise RuntimeError("existing container reused; variant config was NOT applied: "
+                           + "; ".join(w for w in result.get("warnings", []) if "NOT applied" in w))
     return result["deployment_id"]
 
 
@@ -361,35 +366,52 @@ def _rank_with_ties(values: list[float]) -> list[float]:
     return ranks
 
 
+def min_possible_p(n1: int, n2: int) -> float:
+    """Smallest two-sided p an exact Mann-Whitney test can give for these
+    sample sizes (complete separation, no ties). 3 vs 3 -> 0.10: significance
+    at 0.05 is mathematically impossible, whatever the data."""
+    return min(1.0, 2.0 / math.comb(n1 + n2, n1))
+
+
 def mannwhitney_p(a: list[float], b: list[float]) -> float | None:
-    """Two-sided Mann-Whitney U test, normal approximation with tie
-    correction, no scipy dependency. With only a handful of repeats per
-    side (REPEATS=4 by default here) this is a rough approximation, not
-    a rigorous p-value -- report it as weak directional evidence on top
-    of the raw numbers, not as a definitive verdict. Returns None if
-    either sample is empty or the combined sample size is too small to
-    say anything.
+    """Two-sided Mann-Whitney U p-value.
+
+    n1+n2 <= 20: EXACT permutation test over all splits of the pooled data
+    (mid-ranks, so ties are handled exactly). The normal approximation this
+    replaced reported p=0.0495 for 3-vs-3 complete separation, where the true
+    minimum is 0.10, and called ~11% of 4-vs-4 comparisons significant that the
+    exact test does not. Larger samples use the normal approximation with
+    continuity and tie correction. Returns None for an empty sample.
     """
     if not a or not b:
         return None
-    combined = a + b
     n1, n2 = len(a), len(b)
     n_total = n1 + n2
     if n_total <= 1:
         return None
+    combined = list(a) + list(b)
     ranks = _rank_with_ties(combined)
     r1 = sum(ranks[:n1])
     u1 = r1 - n1 * (n1 + 1) / 2
-    u = min(u1, n1 * n2 - u1)
     mu = n1 * n2 / 2
+    if n_total <= 20:
+        import itertools
+        obs = abs(u1 - mu)
+        total = ge = 0
+        for idx in itertools.combinations(range(n_total), n1):
+            u = sum(ranks[i] for i in idx) - n1 * (n1 + 1) / 2
+            total += 1
+            if abs(u - mu) >= obs - 1e-9:
+                ge += 1
+        return ge / total
     counts = Counter(combined)
     tie_term = sum(t ** 3 - t for t in counts.values())
     variance = (n1 * n2 / 12) * ((n_total + 1) - tie_term / (n_total * (n_total - 1)))
     if variance <= 0:
         return 1.0
-    sigma = variance ** 0.5
-    z = (u - mu) / sigma
-    p = 2 * (1 - 0.5 * (1 + math.erf(abs(z) / math.sqrt(2))))
+    z = (abs(u1 - mu) - 0.5) / (variance ** 0.5)
+    z = max(0.0, z)
+    p = 2 * (1 - 0.5 * (1 + math.erf(z / math.sqrt(2))))
     return max(0.0, min(1.0, p))
 
 
@@ -498,8 +520,13 @@ def print_ranking(sweep: dict[str, Any]) -> None:
         if r["variant"] != "baseline_defaults" and baseline_runs:
             p = mannwhitney_p(r["throughput_all_runs"], baseline_runs)
             if p is not None:
-                sig = "significant-ish" if p < 0.05 else "not distinguishable from noise"
-                p_str = f"  vs baseline: p~{p:.3f} ({sig})"
+                n1, n2 = len(r["throughput_all_runs"]), len(baseline_runs)
+                floor = min_possible_p(n1, n2)
+                if floor >= 0.05:
+                    sig = f"cannot reach p<0.05 with {n1} vs {n2} runs (minimum possible p={floor:.3f}); add repeats"
+                else:
+                    sig = "significant at 0.05" if p < 0.05 else "not distinguishable from noise"
+                p_str = f"  vs baseline: p={p:.3f} ({sig})"
         print(f"{r['throughput_median']:.1f} tok/s  (p50 {r['p50_median']:.1f}s)  -- {r['variant']}   [runs: {runs}]{p_str}")
 
     failed = [r for r in sweep["results"] if r["status"] != "ok"]

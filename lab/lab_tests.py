@@ -73,7 +73,7 @@ CATALOG: list[dict] = [
                "or per-step overhead dominates. Runs are interleaved in random order so machine drift cannot masquerade as an effect. "
                "Also use it for A/B of server configs (e.g. speculative decoding): run once per config with a different label, then compare in History.",
         "params": [
-            {"key": "concurrencies", "label": "Concurrency levels", "type": "intlist", "default": [1, 4], "help": "First one is the baseline."},
+            {"key": "concurrencies", "label": "Concurrency levels", "type": "intlist", "default": [1, 4], "max": 64, "help": "First one is the baseline. Capped at 64 so one form cannot launch a runaway burst on a small GPU."},
             {"key": "repeats", "label": "Runs per level (n)", "type": "int", "default": 8, "min": 3, "max": 40,
              "help": "Each run launches C simultaneous streams. n=6 vs 6 can detect only very consistent differences (min exact p = 0.0022)."},
             {"key": "warmups", "label": "Discarded warm-up runs per level", "type": "int", "default": 1, "min": 0, "max": 5},
@@ -97,7 +97,7 @@ CATALOG: list[dict] = [
                "Decode-heavy fan-out (tests, docs) is a different case: see the fan-out test.",
         "params": [
             {"key": "ctx_tokens", "label": "Prompt lengths (tokens)", "type": "intlist", "default": [1024, 4096], "min": 64, "max": 32768, "help": "The lab calibrates the text length so the SERVER-counted prompt tokens hit the target. Prompts longer than the server's max_num_tokens are rejected with HTTP 400 (8192 on the default launch, chunked prefill off)."},
-            {"key": "concurrencies", "label": "Concurrency levels", "type": "intlist", "default": [1, 2, 4, 8], "help": "First one is the baseline."},
+            {"key": "concurrencies", "label": "Concurrency levels", "type": "intlist", "default": [1, 2, 4, 8], "max": 64, "help": "First one is the baseline. Capped at 64."},
             {"key": "repeats", "label": "Repeats per cell", "type": "int", "default": 6, "min": 3, "max": 30,
              "help": "Holm multiplies p by the number of (length, C) contrasts; n<5 cannot reach significance."},
             {"key": "prompt_mode", "label": "Prompts", "type": "choice", "default": "unique", "options": ["unique", "shared"],
@@ -133,7 +133,7 @@ CATALOG: list[dict] = [
         "question": "For N independent tasks, how much faster is running them concurrently, for decode-heavy vs prefill-heavy tasks?",
         "why": "This is the number your DAG feature must beat. Each repeat runs both modes back-to-back in random order, so the comparison is paired.",
         "params": [
-            {"key": "n_list", "label": "Parallel tasks N", "type": "intlist", "default": [2, 4]},
+            {"key": "n_list", "label": "Parallel tasks N", "type": "intlist", "default": [2, 4], "max": 64},
             {"key": "kinds", "label": "Task kinds", "type": "multichoice", "default": ["decode", "prefill"], "options": ["decode", "prefill"],
              "help": "decode = short prompt, long output. prefill = long prompt, short output."},
             {"key": "repeats", "label": "Repeats (paired)", "type": "int", "default": 8, "min": 3, "max": 30,
@@ -165,6 +165,8 @@ def coerce_params(sp: dict, raw: dict) -> dict:
         try:
             if t in ("int", "float"):
                 v = int(v) if t == "int" else float(v)
+                if t == "float" and v != v or v in (float("inf"), float("-inf")):
+                    raise ValueError("must be a finite number")  # NaN passes every <, > comparison
                 if "min" in p and v < p["min"] or "max" in p and v > p["max"]:
                     raise ValueError(f"must be between {p.get('min')} and {p.get('max')}")
             elif t == "text":
@@ -558,7 +560,7 @@ async def run_tool_probe(ctx: RunCtx, p: dict) -> dict:
                 summary.append({"level": "info", "title": f"{k}: {ge2}/{s['n']} responses contained 2+ calls", "detail": "The model can emit parallel calls when asked."})
     if len(tps_all) >= 3:
         summary.append({"level": "info", "title": f"Single-request generation speed while writing tool calls: median {S.median(tps_all):.1f} tok/s (range {min(tps_all):.1f}-{max(tps_all):.1f}, n={len(tps_all)})",
-                        "detail": "Output tokens divided by total request time, non-streaming, prefill included (about 80 ms, negligible here). One request at a time, so this is a concurrency-1 data point."})
+                        "detail": "Output tokens divided by total request time, non-streaming, prefill included and not separated out. One request at a time, so this is a concurrency-1 data point."})
     return {"summary": summary, "tables": tables, "note": f"server --tool_parser recorded by you: {p['parser_note'] or '(not recorded)'}"}
 
 
@@ -754,12 +756,15 @@ async def run_prefill(ctx: RunCtx, p: dict) -> dict:
         sp = pts.get(top)
         if sp is None or top == concs[0]:
             continue
+        _caveat = (" Ratio of medians only: check the Holm-adjusted p-values in the table for whether it is distinguishable from noise."
+                   + (" Shared-prefix mode: cached prompt tokens count in the numerator, so this ratio includes KV reuse, not only prefill compute."
+                      if p.get("prompt_mode") == "shared" else ""))
         if sp < 1.25:
-            summary.append({"level": "info", "title": f"ctx {T}: prefill throughput at C={top} is only {sp:.2f}x C={concs[0]}", "detail": "Consistent with prefill being compute-saturated by one request: concurrent long inputs mostly queue behind each other."})
+            summary.append({"level": "info", "title": f"ctx {T}: prefill throughput at C={top} is only {sp:.2f}x C={concs[0]}", "detail": "Consistent with prefill being compute-saturated by one request: concurrent long inputs mostly queue behind each other." + _caveat})
         elif sp > 2:
-            summary.append({"level": "info", "title": f"ctx {T}: prefill throughput at C={top} is {sp:.2f}x C={concs[0]}", "detail": "Prefill still scales with concurrency at this length, so one request was not saturating the GPU."})
+            summary.append({"level": "info", "title": f"ctx {T}: prefill throughput at C={top} is {sp:.2f}x C={concs[0]}", "detail": "Prefill still scales with concurrency at this length, so one request was not saturating the GPU." + _caveat})
         else:
-            summary.append({"level": "info", "title": f"ctx {T}: prefill throughput at C={top} is {sp:.2f}x C={concs[0]}", "detail": "Partial scaling."})
+            summary.append({"level": "info", "title": f"ctx {T}: prefill throughput at C={top} is {sp:.2f}x C={concs[0]}", "detail": "Partial scaling." + _caveat})
     summary.append({"level": "warn", "title": "Small sample", "detail": S.SMALL_N_WARNING + f" (n={p['repeats']} per cell; ratios of medians, min-max shown.)"})
     series.append({"name": "ideal (linear)", "points": [[c, c / concs[0]] for c in concs], "dash": True})
     series.append({"name": "no gain", "points": [[c, 1.0] for c in concs], "dash": True})
